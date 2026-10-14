@@ -1,0 +1,18 @@
+# Probado con Python 3.11 (entorno conda NLP). torch con CUDA:
+#   pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
+# Descarga de fuentes
+requests==2.32.3
+beautifulsoup4==4.15.0
+lxml==6.1.3
+pypdf==6.20.1
+trafilatura==2.3.1
+# Corpus, líneas base y muestreo
+ftfy==6.3.1
+pandas==2.2.3
+pyarrow==25.0.1
+numpy==1.26.2
+pyyaml==6.0.3
+torch==2.14.0
+sentence-transformers==6.1.0
+# Anotación
+streamlit==1.65.0

@@ -1,0 +1,60 @@
+# Léxico de E1 (palabras clave por área), derivado de los ejemplos y descripciones de A.yaml y B.yaml.
+# Es configuración de la línea base, no parte del perfil congelado: se fija en dev y no se toca en test.
+# Reglas de búsqueda: minúsculas y sin tildes; cada término se busca al inicio de palabra, así que
+# "fotovoltaic" cubre fotovoltaico/a/s. Los términos de 4 letras o menos deben coincidir completos.
+# Se evitan términos que aparecen en toda la normativa ("creg", "resolución") o en todo CISA
+# ("vulnerability" sí se usa: los avisos de CISA son T4 por definición).
+
+areas:
+  T1:  # Generación y renovables
+    es: [fncer, fuentes no convencionales, energia renovable, energias renovables, renovables, fotovoltaic,
+         planta solar, parque solar, energia solar, eolic, aerogenerador, autogenera, generacion distribuida,
+         planta de generacion, plantas de generacion, central de generacion, subasta, contratacion de largo plazo,
+         ley 1715, hidroelectric, termoelectric]
+    en: [renewable energy, renewables, photovoltaic, solar power, solar plant, solar farm, wind power, wind farm,
+         wind turbine, wind energy, power plant, distributed generation, renewable auction, hydropower]
+  T2:  # Transmisión, distribución y redes
+    es: [subestacion, linea de transmision, lineas de transmision, sistema de transmision, red de distribucion,
+         redes de distribucion, sistema de distribucion, red electrica, redes electricas, operador de red, stn, str,
+         sdl, calidad del servicio, calidad de la potencia, calidad de la energia, saidi, saifi, perdidas de energia,
+         perdidas tecnicas, perdidas no tecnicas, redes inteligentes, red inteligente, medicion inteligente,
+         medicion avanzada, medidor, conexion a la red, capacidad de transporte, transformador, microred]
+    en: [substation, transmission line, transmission system, distribution network, distribution system,
+         distribution grid, power grid, electric grid, smart grid, grid connection, power quality, feeder,
+         smart meter, advanced metering, non-technical losses, power losses, transformer, microgrid]
+  T3:  # Almacenamiento
+    es: [almacenamiento de energia, sistema de almacenamiento, sistemas de almacenamiento, bateria, saeb, bess,
+         ion de litio, iones de litio, estado de carga]
+    en: [energy storage, storage system, battery, batteries, bess, lithium-ion, lithium ion, state of charge,
+         battery degradation, battery management]
+  T4:  # Ciberseguridad OT e ICS
+    es: [ciberseguridad, ciberataque, incidente cibernetico, incidentes ciberneticos, seguridad informatica,
+         vulnerabilidad, scada, sistemas de control industrial, tecnologia operacional, rtu, plc, ied, malware,
+         ataque informatico]
+    en: [cybersecurity, cyber security, cyberattack, cyber attack, vulnerability, vulnerabilities, exploit, cve,
+         scada, industrial control, ics, rtu, plc, hmi, operational technology, firmware, remote code execution,
+         denial of service, authentication bypass, malware, intrusion detection]
+  T5:  # Operación, digitalización y mantenimiento
+    es: [mantenimiento, procedimiento de pruebas, procedimiento de prueba, operacion del sistema,
+         gemelo digital, inteligencia artificial, aprendizaje automatico, aprendizaje profundo, redes neuronales,
+         monitoreo, deteccion de fallas, diagnostico de fallas, gestion de activos, automatizacion, pronostico,
+         digitalizacion]
+    en: [maintenance, predictive maintenance, condition monitoring, fault diagnosis, fault detection,
+         digital twin, machine learning, deep learning, artificial intelligence, neural network, asset management,
+         forecasting, state estimation, automation, digitalization]
+  T6:  # Regulación y mercado
+    es: [cargo por confiabilidad, mercado mayorista, mercado de energia, bolsa de energia, precio de bolsa,
+         despacho, tarifa, tarifas, remuneracion, transicion energetica, ley 2099, upme, ministerio de minas,
+         minenergia, energia firme, contratos de energia, comercializador]
+    en: [electricity market, energy market, wholesale market, capacity market, tariff, energy policy,
+         energy transition, regulatory framework, market design, electricity price]
+
+# Términos de cada proyecto: sirven para llenar `proyectos` en la predicción de E1.
+proyectos:
+  A1: [iec 61850, subestacion digital, subestaciones digitales, automatizacion de subestaciones, telecontrol, ied,
+       proteccion digital, rele, digital substation, substation automation, protection relay, merging unit, goose]
+  A2: [ami, medicion avanzada, medicion inteligente, medidor inteligente, medidores inteligentes, perdidas no tecnicas,
+       hurto de energia, reduccion de perdidas, smart meter, advanced metering, non-technical losses, energy theft]
+  B1: [parque solar, planta solar, fotovoltaic, almacenamiento, bateria, bess, inversor, photovoltaic, solar plant,
+       solar farm, battery, energy storage, inverter]
+  B2: [eolic, aerogenerador, la guajira, wind farm, wind turbine, wind power, wind energy]

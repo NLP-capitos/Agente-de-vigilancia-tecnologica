@@ -1,0 +1,16 @@
+# Datos: se reconstruyen con scripts/descarga/ y vigilancia/build_corpus.py. No se versionan por
+# tamaño y por licencias (DYNA es CC BY-NC-ND). Solo se versiona la lista de la muestra.
+data/*
+!data/muestra.csv
+
+# Salidas regenerables de los enfoques
+predicciones/
+
+# Etiquetas en curso: cada anotador guarda su CSV localmente y lo entrega al frente A
+anotaciones/*.csv
+!anotaciones/asignacion.csv
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

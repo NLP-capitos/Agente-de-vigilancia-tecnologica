@@ -1,0 +1,74 @@
+# Perfil B — congelado el 14 oct 2026 (v1.0). No editar sin acordarlo en el equipo:
+# las anotaciones y todos los enfoques dependen de este archivo.
+# descripcion, nombre/ejemplos de cada área y prioridad: tomados sin cambios de la Tabla 3 de docs/propuesta.pdf.
+# descripcion de cada área, detalle de proyectos, responsables y correos: propuestos y aprobados el 14 oct.
+id: B
+version: "1.0"
+descripcion: >-
+  Generador con un parque solar con almacenamiento en baterías y un proyecto eólico en Colombia.
+
+# prioridad: P = prioritaria, S = secundaria, "-" = no relevante
+areas:
+  T1:
+    nombre: Generación y renovables
+    ejemplos: FNCER (Ley 1715 de 2014), plantas solares y eólicas, subastas
+    prioridad: P
+    descripcion: >-
+      Generación con fuentes no convencionales: plantas solares fotovoltaicas y eólicas, su
+      conexión, desempeño y pronóstico del recurso, y las subastas y convocatorias de contratación
+      de largo plazo.
+  T2:
+    nombre: Transmisión, distribución y redes
+    ejemplos: Subestaciones, calidad del servicio, redes inteligentes
+    prioridad: S
+    descripcion: >-
+      Solo en lo que afecta la conexión de sus plantas: requisitos y procedimientos de conexión,
+      capacidad de transporte asignada, restricciones y congestión de la red.
+  T3:
+    nombre: Almacenamiento
+    ejemplos: Baterías a escala de red
+    prioridad: P
+    descripcion: >-
+      Sistemas de almacenamiento con baterías acoplados a plantas solares: tecnología de celdas,
+      dimensionamiento, degradación, seguridad, servicios que pueden prestar y su regulación.
+  T4:
+    nombre: Ciberseguridad de tecnología operacional (OT) e ICS
+    ejemplos: Vulnerabilidades en SCADA y unidades terminales remotas (RTU); acuerdos de ciberseguridad del CNO
+    prioridad: S
+    descripcion: >-
+      Seguridad de los sistemas de control de las plantas: controladores de planta, inversores,
+      sistemas de gestión de baterías (BMS) y SCADA de parques solares y eólicos. Acuerdos de
+      ciberseguridad del CNO aplicables a generadores.
+  T5:
+    nombre: Operación, digitalización y mantenimiento
+    ejemplos: Procedimientos de prueba, mantenimiento predictivo, inteligencia artificial aplicada a la red
+    prioridad: S
+    descripcion: >-
+      Operación y mantenimiento de plantas: pruebas exigidas por el CNO (control de potencia y
+      frecuencia), monitoreo, mantenimiento predictivo y pronóstico de generación.
+  T6:
+    nombre: Regulación y mercado (CREG, MinEnergía, UPME)
+    ejemplos: Cargo por confiabilidad, transición energética (Ley 2099 de 2021)
+    prioridad: P
+    descripcion: >-
+      Regulación y mercado de la generación: cargo por confiabilidad, subastas, despacho y bolsa,
+      incentivos de las leyes 1715 de 2014 y 2099 de 2021, contratos de largo plazo.
+
+proyectos:
+  - id: B1
+    nombre: Parque solar fotovoltaico con almacenamiento en baterías
+    descripcion: >-
+      Parque solar fotovoltaico con un sistema de almacenamiento en baterías (BESS), conectado
+      al Sistema de Transmisión Nacional.
+    areas: [T1, T3, T2, T6]
+    responsable:
+      rol: Gerente del proyecto solar con almacenamiento
+      correo: solar@perfil-b.test
+  - id: B2
+    nombre: Proyecto eólico en Colombia
+    descripcion: >-
+      Desarrollo, conexión y operación de un parque eólico en Colombia.
+    areas: [T1, T2, T6, T5]
+    responsable:
+      rol: Gerente del proyecto eólico
+      correo: eolico@perfil-b.test

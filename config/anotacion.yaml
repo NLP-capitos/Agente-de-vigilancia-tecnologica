@@ -1,0 +1,14 @@
+# Configuración de la app de anotación (anotacion/app.py).
+# Al pasar de la guía v1 a la v2 se cambia guia_version y, si hace falta, las anclas.
+guia_version: v1
+
+# Anclas cortas de la escala 1–5 (la guía completa las define con ejemplos). Provisionales hasta la guía v1.
+escala:
+  1: No relevante — nada que ver con los intereses del perfil
+  2: Marginal — toca un tema cercano, pero no aporta nada accionable
+  3: Posiblemente relevante — toca un área del perfil, con dudas sobre su utilidad
+  4: Relevante — alguien de la empresa debería leerlo
+  5: Muy relevante — afecta directamente un área prioritaria o un proyecto
+
+# Opción extra de tipo de hallazgo para documentos que no son un hallazgo para ningún perfil
+tipo_ninguno: ninguno

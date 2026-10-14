@@ -1,0 +1,14 @@
+# Taxonomía común a los dos perfiles (sección 1.2 de docs/propuesta.pdf).
+areas: [T1, T2, T3, T4, T5, T6]   # nombres, ejemplos y prioridad en A.yaml y B.yaml
+
+tipos_hallazgo:
+  nueva_tecnologia: Nueva tecnología
+  resultado_investigacion: Resultado de investigación
+  cambio_regulatorio: Cambio regulatorio
+  oportunidad: Oportunidad (como una subasta o una convocatoria)
+  vulnerabilidad_amenaza: Vulnerabilidad o amenaza
+
+# Peso de la prioridad al combinar puntajes por área (reranker, E1 y E3)
+peso_prioridad: {P: 1.0, S: 0.5, "-": 0.0}
+
+decisiones: [aceptar, descartar, escalar]

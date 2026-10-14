@@ -1,0 +1,35 @@
+# Configuración del muestreo estratificado (docs/PLAN.md, semana 1, viernes 16).
+# Se fija antes de muestrear; cambiarla después de anotar invalida los pesos.
+semilla: 20261016
+
+# Cuotas por estrato (600 en total; normativa + revistas = 300 en español)
+cuotas:
+  creg: 115
+  cno: 60          # normativa = 175; el CNO se sobrerrepresenta porque trae los acuerdos de ciberseguridad y pruebas
+  revistas: 125
+  cisa: 125
+  arxiv: 100
+  openalex: 75
+
+# Filtros de elegibilidad por estrato (propuesta, sección 2.8)
+filtros:
+  min_palabras: 30
+  revistas: {anio_min: 2019, idioma: es}
+
+# Subestratos dentro de cada estrato:
+#   sensible: candidatos con la mayor diferencia de puntaje entre A y B (E1 y E3); se muestrea al azar
+#             dentro de los `factor_pool_sensibles` × n mejores, para conservar probabilidades de inclusión conocidas.
+#   alto:     resto con relevancia combinada max(A, B) en el percentil `percentil_alto` o más.
+#   bajo:     todo lo demás.
+total_sensibles: 250        # meta del plan: ~250 candidatos para llegar a ≥200 sensibles reales
+factor_pool_sensibles: 3
+percentil_alto: 0.70
+fraccion_alto: 0.5           # del resto de la cuota de cada estrato, qué fracción va a "alto"
+
+# Partición y piloto
+dev: 180
+test: 420
+piloto: 60                   # sale de dev; lo anotan los tres
+
+# Anotación en pares rotativos
+anotadores: [shaiel, santiago, wilson]

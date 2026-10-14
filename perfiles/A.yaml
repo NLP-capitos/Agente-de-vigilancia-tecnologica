@@ -1,0 +1,77 @@
+# Perfil A — congelado el 14 oct 2026 (v1.0). No editar sin acordarlo en el equipo:
+# las anotaciones y todos los enfoques dependen de este archivo.
+# descripcion, nombre/ejemplos de cada área y prioridad: tomados sin cambios de la Tabla 3 de docs/propuesta.pdf.
+# descripcion de cada área, detalle de proyectos, A2, responsables y correos: propuestos y aprobados el 14 oct.
+id: A
+version: "1.0"
+descripcion: >-
+  Empresa de transmisión y distribución que opera en el Sistema Interconectado Nacional (SIN),
+  con un proyecto de modernización y digitalización de subestaciones.
+
+# prioridad: P = prioritaria, S = secundaria, "-" = no relevante
+areas:
+  T1:
+    nombre: Generación y renovables
+    ejemplos: FNCER (Ley 1715 de 2014), plantas solares y eólicas, subastas
+    prioridad: "-"
+    descripcion: >-
+      La empresa no tiene activos de generación. Los documentos sobre plantas de generación,
+      FNCER o subastas de generación no le interesan por sí mismos.
+  T2:
+    nombre: Transmisión, distribución y redes
+    ejemplos: Subestaciones, calidad del servicio, redes inteligentes
+    prioridad: P
+    descripcion: >-
+      Activos y operación de su red en el STN, el STR y el SDL: subestaciones, líneas, protecciones,
+      calidad del servicio, pérdidas, redes inteligentes y medición avanzada, expansión y
+      remuneración de la red.
+  T3:
+    nombre: Almacenamiento
+    ejemplos: Baterías a escala de red
+    prioridad: S
+    descripcion: >-
+      Almacenamiento como activo de red: baterías para aliviar congestión, dar soporte de tensión
+      o mejorar la calidad del servicio.
+  T4:
+    nombre: Ciberseguridad de tecnología operacional (OT) e ICS
+    ejemplos: Vulnerabilidades en SCADA y unidades terminales remotas (RTU); acuerdos de ciberseguridad del CNO
+    prioridad: P
+    descripcion: >-
+      Seguridad de los sistemas de control de la red: SCADA, RTU, relés e IED, gateways IEC 61850
+      y DNP3, centros de control. Vulnerabilidades y avisos sobre esos equipos, acuerdos de
+      ciberseguridad del CNO y reporte de incidentes.
+  T5:
+    nombre: Operación, digitalización y mantenimiento
+    ejemplos: Procedimientos de prueba, mantenimiento predictivo, inteligencia artificial aplicada a la red
+    prioridad: P
+    descripcion: >-
+      Operación y mantenimiento de subestaciones y redes: procedimientos de prueba, mantenimiento
+      predictivo, gestión de activos, automatización, y analítica o inteligencia artificial
+      aplicada a la operación de la red.
+  T6:
+    nombre: Regulación y mercado (CREG, MinEnergía, UPME)
+    ejemplos: Cargo por confiabilidad, transición energética (Ley 2099 de 2021)
+    prioridad: S
+    descripcion: >-
+      Regulación de las actividades de transmisión y distribución: remuneración y metodología
+      tarifaria, esquemas de calidad del servicio, planes de expansión y convocatorias de la UPME.
+
+proyectos:
+  - id: A1
+    nombre: Modernización y digitalización de subestaciones
+    descripcion: >-
+      Modernización de un grupo de subestaciones: automatización con IEC 61850, nuevos IED y
+      protecciones digitales, y telecontrol desde el centro de control.
+    areas: [T2, T5, T4]
+    responsable:
+      rol: Jefe(a) de proyecto de subestaciones digitales
+      correo: subestaciones@perfil-a.test
+  - id: A2
+    nombre: Medición inteligente (AMI) y reducción de pérdidas en distribución
+    descripcion: >-
+      Despliegue de infraestructura de medición avanzada (AMI) en la red de distribución y
+      programa de reducción de pérdidas técnicas y no técnicas.
+    areas: [T2, T6, T5]
+    responsable:
+      rol: Jefe(a) de distribución y medición
+      correo: distribucion@perfil-a.test
