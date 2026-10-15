@@ -20,6 +20,16 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
+
+import pyarrow  # noqa: E402
+
+# data/muestra.parquet se escribe con pyarrow 25; versiones viejas fallan con
+# "Repetition level histogram size mismatch".
+if int(pyarrow.__version__.split(".")[0]) < 25:
+    st.error(f"Este Python tiene pyarrow {pyarrow.__version__} y no puede leer data/muestra.parquet. "
+             "Abra la app desde el entorno del proyecto: `conda activate NLP` y luego "
+             "`streamlit run anotacion/app.py -- --anotador <nombre>`.")
+    st.stop()
 from vigilancia import perfiles as pf  # noqa: E402
 
 COLUMNAS = ["doc_id", "anotador", "bloque", "rel_A", "rel_B", "areas", "tipo", "duda", "notas", "guia",
@@ -124,6 +134,7 @@ def main():
     panel_perfiles(perfiles)
     with st.sidebar.expander("Escala 1–5"):
         st.markdown("\n".join(f"- **{k}** {v}" for k, v in cfg["escala"].items()))
+        st.caption(f"Reglas y ejemplos: docs/guia_anotacion.md (guía {cfg['guia_version']})")
 
     pos = st.session_state[clave_pos]
     tarea = mias.loc[pos]

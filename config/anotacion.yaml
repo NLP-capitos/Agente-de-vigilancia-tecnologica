@@ -2,13 +2,14 @@
 # Al pasar de la guía v1 a la v2 se cambia guia_version y, si hace falta, las anclas.
 guia_version: v1
 
-# Anclas cortas de la escala 1–5 (la guía completa las define con ejemplos). Provisionales hasta la guía v1.
+# Anclas cortas de la escala 1–5. La definición completa, las reglas y los ejemplos están en
+# docs/guia_anotacion.md. 4 y 5 cuentan como "relevante".
 escala:
-  1: No relevante — nada que ver con los intereses del perfil
-  2: Marginal — toca un tema cercano, pero no aporta nada accionable
-  3: Posiblemente relevante — toca un área del perfil, con dudas sobre su utilidad
-  4: Relevante — alguien de la empresa debería leerlo
-  5: Muy relevante — afecta directamente un área prioritaria o un proyecto
+  1: No relevante — otro sector o tema sin relación con la electricidad (incluye solo gas)
+  2: Marginal — del sector, pero no le sirve a esta empresa (área "–" o acto de otra empresa)
+  3: Posiblemente relevante — toca un área suya, pero general, lejana o de utilidad dudosa
+  4: Relevante — se lo reenviaría a alguien de la empresa, aunque no haya que actuar ya
+  5: Muy relevante — toca un proyecto o un área P y pide o permite una acción concreta
 
-# Opción extra de tipo de hallazgo para documentos que no son un hallazgo para ningún perfil
+# Opción extra de tipo de hallazgo: se usa cuando las dos notas de relevancia son 1 o 2
 tipo_ninguno: ninguno

@@ -8,6 +8,7 @@ Se compara con tres líneas base sobre un conjunto anotado de 600 documentos.
 - Propuesta: [docs/propuesta.pdf](docs/propuesta.pdf)
 - Plan de construcción (14 oct – 10 nov): [docs/PLAN.md](docs/PLAN.md)
 - Esquema del corpus: [docs/esquema_corpus.md](docs/esquema_corpus.md)
+- Guía de anotación: [docs/guia_anotacion.md](docs/guia_anotacion.md)
 
 ## Estructura
 
@@ -37,9 +38,11 @@ El muestreo usa la semilla de `config/muestreo.yaml`: con el mismo corpus produc
 ## Anotar
 
 Cada anotador necesita `data/muestra.parquet` (los textos de los 600 documentos, ~1,5 MB), que el frente A
-comparte por fuera del repositorio. Luego:
+comparte por fuera del repositorio. Luego, con el entorno del proyecto activo (el Python base de Anaconda trae
+un pyarrow viejo que no lee el archivo):
 
 ```
+conda activate NLP
 streamlit run anotacion/app.py -- --anotador <shaiel|santiago|wilson>
 ```
 
