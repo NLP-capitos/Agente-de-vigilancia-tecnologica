@@ -37,9 +37,9 @@ El muestreo usa la semilla de `config/muestreo.yaml`: con el mismo corpus produc
 
 ## Anotar
 
-Cada anotador necesita `data/muestra.parquet` (los textos de los 600 documentos, ~1,5 MB), que el frente A
-comparte por fuera del repositorio. Luego, con el entorno del proyecto activo (el Python base de Anaconda trae
-un pyarrow viejo que no lee el archivo):
+Paso a paso para anotadores, sin reconstruir nada: [ANOTAR.md](ANOTAR.md). Los textos de los 600 documentos
+(`data/muestra.parquet`, ~1,5 MB) vienen en el repositorio. Con el entorno del proyecto activo (el Python base
+de Anaconda trae un pyarrow viejo que no lee el archivo):
 
 ```
 conda activate NLP

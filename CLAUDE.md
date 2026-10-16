@@ -112,7 +112,7 @@ El profesor también pidió dos cosas: una línea base supervisada fuerte (SetFi
 | `anotacion/app.py` | App de anotación en Streamlit |
 | `anotaciones/` | `asignacion.csv` (qué documento anota cada quien) y `<anotador>.csv` con las etiquetas, que no se versionan |
 | `scripts/descarga/` | Descarga de las fuentes ([README](scripts/descarga/README.md)) |
-| `data/` | Datos, que **no se versionan** salvo `data/muestra.csv` |
+| `data/` | Datos, que **no se versionan** salvo la muestra (`data/muestra.csv` y `data/muestra.parquet` con los textos), para que los anotadores solo clonen ([ANOTAR.md](ANOTAR.md)) |
 | `predicciones/` | JSONL de cada enfoque (no se versiona) |
 
 ## 4. Cómo correr

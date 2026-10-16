@@ -1,7 +1,9 @@
 # Datos: se reconstruyen con scripts/descarga/ y vigilancia/build_corpus.py. No se versionan por
-# tamaño y por licencias (DYNA es CC BY-NC-ND). Solo se versiona la lista de la muestra.
+# tamaño y por licencias (DYNA es CC BY-NC-ND). Solo se versiona la muestra de 600 documentos
+# (lista y textos sin modificar, ~1,5 MB), para que los anotadores no tengan que reconstruir nada.
 data/*
 !data/muestra.csv
+!data/muestra.parquet
 
 # Salidas regenerables de los enfoques
 predicciones/
