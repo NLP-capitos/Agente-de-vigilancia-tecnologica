@@ -1,0 +1,14 @@
+# Servidor local del LLM del agente (E4): llama.cpp (llama-server) con API compatible con OpenAI.
+# Desviación del PLAN: vLLM no cabe en la GPU de 4 GB (RTX 3050 Ti); se usa llama.cpp con descarga parcial a GPU.
+modelo:
+  repo: Qwen/Qwen2.5-7B-Instruct-GGUF          # licencia Apache 2.0
+  archivo: models/qwen2.5-7b-instruct/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+  respaldo: Qwen/Qwen2.5-3B-Instruct-GGUF      # plan B si el de 7B es muy lento
+servidor:
+  binario: tools/llama.cpp/bin/llama-server.exe   # llama.cpp b11476, CUDA 13.4 (GitHub ggml-org)
+  host: 127.0.0.1
+  puerto: 8080
+  contexto: 8192
+  capas_gpu: 20          # 20 de 28 capas en GPU: usa ~3,8 de 4 GB de VRAM
+# Medido el 20 oct 2026 (aviso CISA, 407 tokens de entrada, 220 de salida): 457 tok/s al leer,
+# 11 tok/s al generar, ~20 s por documento.

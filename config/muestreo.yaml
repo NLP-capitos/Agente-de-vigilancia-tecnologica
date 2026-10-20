@@ -33,3 +33,15 @@ piloto: 60                   # sale de dev; lo anotan los tres
 
 # Anotación en pares rotativos
 anotadores: [shaiel, santiago, wilson]
+
+# Muestra extra de 200 (pedida por el profesor el 20 oct 2026 para llegar a 800), anotada por un LLM
+# (Claude) con la guía v2. Es un conjunto aparte: no entra al acuerdo entre humanos ni al test.
+# vigilancia/muestra_extra.py; no toca los 600 de arriba.
+extra:
+  semilla: 20261020
+  cuotas: {creg: 38, cno: 20, revistas: 42, cisa: 42, arxiv: 33, openalex: 25}   # 1/3 de las cuotas de los 600
+  fraccion_sensibles: 0.5    # más peso a sensibles y altos que en los 600, para subir la cantidad de relevantes
+  fraccion_alto: 0.8         # del resto de la cuota
+  anotador_llm: claude
+  validacion: 40             # de los 200, los que además anota una persona sin ver las etiquetas del LLM
+  anotador_validacion: santiago

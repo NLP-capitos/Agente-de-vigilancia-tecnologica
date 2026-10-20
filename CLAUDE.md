@@ -108,7 +108,8 @@ El profesor también pidió dos cosas: una línea base supervisada fuerte (SetFi
 | `perfiles/lexico.yaml` | Términos de E1 por área y por proyecto, en español e inglés |
 | `config/muestreo.yaml` | Semilla 20261016, cuotas por fuente, tamaños de dev/test/piloto y anotadores |
 | `config/anotacion.yaml` | Versión de la guía y anclas cortas de la escala que muestra la app |
-| `vigilancia/` | Paquete principal: `build_corpus`, `perfiles`, `prediccion` (formato JSONL), `e1_lexico`, `e3_semantico`, `sampling` |
+| `vigilancia/` | Paquete principal: `build_corpus`, `perfiles`, `prediccion` (formato JSONL), `e1_lexico`, `e3_semantico`, `sampling`, `muestra_extra`, `acuerdo` |
+| `reportes/` | Reportes de acuerdo entre anotadores (`python -m vigilancia.acuerdo`) |
 | `anotacion/app.py` | App de anotación en Streamlit |
 | `anotaciones/` | `asignacion.csv` (qué documento anota cada quien) y `<anotador>.csv` con las etiquetas, que no se versionan |
 | `scripts/descarga/` | Descarga de las fuentes ([README](scripts/descarga/README.md)) |
@@ -126,7 +127,10 @@ python -m vigilancia.e1_lexico         # -> predicciones/e1.jsonl (+ .areas.parq
 python -m vigilancia.e3_semantico      # -> predicciones/e3.jsonl (GPU, ~85 pasajes/s)
 python -m vigilancia.sampling          # -> data/muestra.csv, data/muestra.parquet, anotaciones/asignacion.csv
 streamlit run anotacion/app.py -- --anotador <shaiel|santiago|wilson>
+python -m vigilancia.servidor_llm      # LLM local en http://127.0.0.1:8080 (config/llm.yaml)
 ```
+
+El servidor del LLM necesita `models/` (Qwen2.5-7B-Instruct Q4_K_M, del repositorio oficial de Qwen) y `tools/llama.cpp/` (build b11476, CUDA 13.4, con SHA-256 verificado contra GitHub). Ninguna de las dos carpetas se versiona.
 
 El muestreo es reproducible: con el mismo corpus, `data/muestra.csv` tiene md5 `53e2ea531e5b88cccd84a3e438c843a6`. Si cambia, algo cambió en el corpus, E1, E3 o la configuración. **No regenerar la muestra** después de que empiece la anotación.
 
@@ -136,12 +140,13 @@ El muestreo es reproducible: con el mismo corpus, `data/muestra.csv` tiene md5 `
 
 - **LLM**: de pesos abiertos, **≤8B parámetros**, corriendo **en el PC del usuario como servidor de API local**. Nada de APIs externas, Kaggle ni Colab. El hardware es una RTX 3050 Ti de 4 GB de VRAM, 16 GB de RAM y un Ryzen 7 5800H. vLLM no cabe, así que el plan es **llama.cpp (`llama-server`) con Qwen2.5-7B-Instruct Q4_K_M**, con salida JSON por esquema y logprobs de los tokens 1–5. El modelo de 3B queda de respaldo. Esto es una desviación del PLAN, que decía vLLM, y se reporta en el informe.
 - **Git**: no hacer commits, tags ni push salvo que el usuario lo pida explícitamente. Se dejan los cambios listos y se sugieren los comandos.
-- **Anotación humana**: un LLM no debe poner ni sugerir etiquetas de la muestra. El agente evaluado es un LLM, así que eso contaminaría la evaluación. Sí puede preparar la guía, la app y los análisis de acuerdo.
+- **Anotación humana**: un LLM no debe poner ni sugerir etiquetas de los 600. El agente evaluado es un LLM, así que eso contaminaría la evaluación. Sí puede preparar la guía, la app y los análisis de acuerdo.
+- **Muestra extra de 200 (para llegar a 800, pedida por el profesor el 20 oct)**: la etiquetó Claude con la guía v2 (`anotaciones/claude.csv`, bloque `extra`). Es un conjunto aparte: **no entra al acuerdo entre humanos ni al test**. Sirve para entrenar o ajustar líneas base y como dato adicional reportado como etiqueta de LLM. Antes de usarla se mide su coincidencia con una persona en 40 documentos de validación (`python -m vigilancia.acuerdo --validacion-llm`). La persona no debe abrir `claude.csv` antes de anotar esos 40.
 - **Descargas**: la de la CREG se cortó y **no se reintentan** los actos fallidos. Hay 3.074 actos, frente a 1.120 en la propuesta; se reporta.
 - **Decisiones aprobadas**: cuotas de normativa de 115 CREG y 60 CNO; peso S = 0,5; la normativa de gas se conserva como negativo difícil; las revistas entran al muestreo desde 2019.
 - Estilo: código y documentos en español, sencillos y comentados como el código existente.
 
-## 6. Estado (15 oct 2026) y lo que sigue
+## 6. Estado (20 oct 2026) y lo que sigue
 
 Hecho (semana 1, frente A y parte del B):
 
@@ -149,20 +154,24 @@ Hecho (semana 1, frente A y parte del B):
 - Perfiles congelados.
 - E1 y E3.
 - Muestra de 600 con su asignación.
-- App de anotación.
-- Guía de anotación v1.
-
-Por ahora **trabaja una sola persona (Santiago)**: el código lo hace Claude y la anotación la hace la persona.
+- App de anotación (con recordatorio "A = redes, B = plantas" y control de coherencia del tipo).
+- Piloto de 60 anotado por los tres. Acuerdo bajo: κ binario 0,10 (A) y 0,24 (B); reporte en `reportes/acuerdo_piloto.md`.
+- Guía de anotación v2 (sección 8 de la guía: qué cambió y por qué), pendiente de confirmar en una sesión del equipo.
+- Muestra extra de 200 etiquetada por Claude: 18 relevantes para A y 16 para B.
 
 Siguiente, en orden:
 
-1. Santiago anota el **piloto** (posiciones 1–60 de la app) y se detiene ahí.
-2. Script de acuerdo (κ binario y ponderado, α de Krippendorff) y **guía v2** según las dudas del piloto.
-3. Agente (frente C): montar `llama-server`, probar el prompt v0 en 20 documentos y medir la velocidad. Después, las herramientas y el modo bajo demanda sobre los 600 × 2 perfiles.
-4. Líneas base (frente B): `evaluate.py` con etiquetas de juguete, E2 y SetFit.
-5. Anotar dev (61–140) con la guía v2, y luego test.
+1. Sesión de una hora del equipo para confirmar la guía v2 con los desacuerdos del piloto (`reportes/desacuerdos_piloto.csv`). El consenso lo deciden las personas.
+2. Santiago anota los 40 de validación de la muestra extra (ver `vigilancia/muestra_extra.py`) y se mide LLM frente a persona.
+3. Los tres anotan dev (posiciones 61–140) con la guía v2; luego test.
+4. Agente (frente C): montar `llama-server`, probar el prompt v0 en 20 documentos y medir la velocidad. Después, las herramientas y el modo bajo demanda.
+5. Líneas base (frente B): `evaluate.py` con etiquetas de juguete, E2 y SetFit.
+
+Decidido (20 oct): **test debe tener al menos 140 documentos sensibles al perfil** (relevantes para un perfil y no para el otro, según las personas). En el piloto salió el 23 % (14 de 60), lo que proyecta unos 100 en test. Si al anotar dev la proporción sigue baja, se agregan a test más candidatos sensibles (anotados por personas, con sus pesos recalculados) hasta llegar a 140.
+
+Sugerencia del docente sobre ReAct: no es quitarlo del agente, sino **compararlo** con una variante sin ReAct (ablación) para medir cuánto aporta la "agencia". Ya está entre las 4 ablaciones del PLAN.
 
 Pendientes por decidir:
 
 - Si la app pregunta también el **proyecto** (A1/A2/B1/B2). El agente lo produce y la propuesta mide si avisa al responsable correcto.
-- Qué pasa si Shaiel y Wilson no anotan: el acuerdo necesita al menos un segundo anotador en el piloto, y con una sola persona quedan 180 documentos (los de la pareja Shaiel+Wilson) sin etiquetar.
+- Para qué se usan las 200 etiquetas del LLM (entrenamiento de líneas base, más dev, o solo como análisis aparte), según salga la validación.

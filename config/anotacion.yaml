@@ -1,15 +1,16 @@
 # Configuración de la app de anotación (anotacion/app.py).
-# Al pasar de la guía v1 a la v2 se cambia guia_version y, si hace falta, las anclas.
-guia_version: v1
+# Al cambiar de versión de la guía se cambia guia_version y, si hace falta, las anclas.
+# v1: piloto (hasta el 20 oct 2026). v2: desde dev.
+guia_version: v2
 
 # Anclas cortas de la escala 1–5. La definición completa, las reglas y los ejemplos están en
 # docs/guia_anotacion.md. 4 y 5 cuentan como "relevante".
 escala:
   1: No relevante — otro sector o tema sin relación con la electricidad (incluye solo gas)
-  2: Marginal — del sector, pero no le sirve a esta empresa (área "–" o acto de otra empresa)
-  3: Posiblemente relevante — toca un área suya, pero general, lejana o de utilidad dudosa
-  4: Relevante — se lo reenviaría a alguien de la empresa, aunque no haya que actuar ya
-  5: Muy relevante — toca un proyecto o un área P y pide o permite una acción concreta
+  2: Marginal — del sector, pero del negocio de la otra empresa, acto de otra empresa o tecnología que no usa
+  3: Posiblemente relevante — es de su tema, pero no sé a quién reenviárselo o no le cambiaría nada
+  4: Relevante — puedo nombrar a quién de la empresa se lo reenvío y le sirve, aunque no tenga que actuar ya
+  5: Muy relevante — toca un proyecto o un área P y la empresa tiene que hacer algo
 
-# Opción extra de tipo de hallazgo: se usa cuando las dos notas de relevancia son 1 o 2
+# Tipo de hallazgo obligatorio cuando las dos notas son 1 o 2 (la app lo exige)
 tipo_ninguno: ninguno

@@ -1,0 +1,81 @@
+# Configuración del agente (E4). Cambiar `version` cada vez que cambie el prompt: queda en cada predicción.
+# Los ajustes se hacen solo mirando dev (piloto incluido); test se corre una sola vez al final.
+version: v3
+# v1 (20 oct): una llamada, escala y reglas. En 19 documentos del piloto: 16 relevantes frente a 4 humanos (κ 0,16).
+# v2 (20 oct): antes de la nota, el modelo clasifica el alcance del documento, el tipo de equipo (avisos) y a quién
+#              se lo enviaría (campos_previos); se agregan las reglas de pruebas de plantas y de destinatario.
+#              En el piloto el perfil sesgó el equipo: todo aviso era "redes" para A y "generación" para B.
+# v3 (20 oct): paso 1, ficha del documento sin perfil (alcance, equipo, áreas, tipo); paso 2, nota por perfil con
+#              la ficha como dato. Las áreas no dependen del perfil, como en la guía.
+campos_previos: false
+ficha_previa: true
+servidor: http://127.0.0.1:8080/v1/chat/completions
+temperatura: 0
+max_tokens: 700
+
+# Cuánto texto del documento se le da al modelo (contexto de 8.192 tokens)
+lectura:
+  max_palabras: 1500              # fuentes no normativas
+  normativa_inicio: 300           # palabras del encabezado de una resolución o acuerdo
+  normativa_resuelve: 1200        # palabras desde "RESUELVE" / "ACUERDA"
+
+# Umbrales PROVISIONALES de la decisión con p = P(4) + P(5). Se calibran en dev (PLAN: escalamiento por costo).
+decision:
+  t_alto: 0.7     # aceptar si p >= t_alto
+  t_bajo: 0.3     # descartar si p <= t_bajo; escalar en el medio
+
+sistema: >-
+  Eres el analista de vigilancia tecnológica de una empresa del sector eléctrico colombiano. Lees un
+  documento externo y decides si es relevante para la empresa según su perfil. Respondes solo con el JSON pedido.
+
+# Escala y reglas: resumen de la guía de anotación v2 (docs/guia_anotacion.md), escritas para "la empresa".
+escala: |
+  5 = Muy relevante: toca directamente uno de sus proyectos o un área prioritaria (P) y la empresa tiene que hacer algo (cumplir una norma, parchar un equipo que usa, presentarse a una subasta).
+  4 = Relevante: se le puede reenviar a una persona concreta de la empresa (responsable de un proyecto, de regulación o de ciberseguridad) y le sirve, aunque no tenga que actuar ya.
+  3 = Posiblemente relevante: es del tema de la empresa, pero no está claro a quién enviárselo o no le cambiaría nada (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+  2 = Marginal: es del sector eléctrico o de energía, pero no le sirve a esta empresa (es del negocio de otro tipo de empresa, es un acto de otra empresa o es una tecnología que no usa).
+  1 = No relevante: otro sector (salud, agua, construcción, minería, gas) o un tema sin relación con la electricidad.
+reglas: |
+  - Si el documento solo trata áreas marcadas "–" para la empresa, la relevancia es como máximo 2.
+  - Un 5 exige un área P o un proyecto; si solo toca áreas S, como máximo 4.
+  - Actos que solo afectan a otra empresa (resolver su recurso de reposición, aprobar sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta específica): 2 si son del negocio de la empresa, 1 si no. Si fijan un criterio general para todos, se califican como norma general.
+  - Normativa solo de gas natural, GLP o combustibles líquidos: 1.
+  - Avisos de vulnerabilidades: depende del tipo de equipo. Equipos de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías) importan a quien los opera; automatización industrial genérica (PLC, HMI, switches industriales) es 3; software de oficina o de diseño es 2; equipos de otros sectores (médicos, edificios, vehículos) son 1. Un equipo residencial baja un nivel.
+  - Investigación: 4 si es aplicable a los activos o proyectos de la empresa; 3 si es teórica, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 si es de una tecnología que la empresa no tiene; casi nunca 5.
+  - Pruebas, parámetros y procedimientos de plantas de generación son del negocio de quien genera; para una empresa sin plantas son 2. Si son de térmicas o hidroeléctricas, también son 2 para quien solo tiene plantas solares y eólicas.
+  - Si no hay a quién enviárselo dentro de la empresa ("destinatario" = ninguno), la relevancia es como máximo 3.
+  - Califica el documento como si acabara de publicarse.
+tipos: |
+  cambio_regulatorio: norma, procedimiento o criterio nuevo o modificado, o proyecto de norma.
+  oportunidad: abre una ventana para participar (subasta, convocatoria, asignación de capacidad).
+  vulnerabilidad_amenaza: vulnerabilidad, ataque o amenaza a sistemas de control.
+  resultado_investigacion: artículo cuyo aporte es un método, modelo, análisis o medición.
+  nueva_tecnologia: dispositivo, sistema o prototipo construido, o revisión de una tecnología emergente.
+  ninguno: si la relevancia es 1 o 2.
+
+# v3, paso 1: ficha del documento, sin perfil. Definiciones de la guía de anotación v2 (secciones 2, regla 6, y 3).
+ficha:
+  sistema: >-
+    Eres un analista del sector eléctrico colombiano. Clasificas documentos externos (normativa, artículos y avisos de
+    ciberseguridad) de forma objetiva. Respondes solo con el JSON pedido.
+  alcance: |
+    norma_general: norma, procedimiento o criterio que aplica a todos los agentes de un tipo (generadores, transmisores, distribuidores).
+    acto_particular_de_otra_empresa: acto dirigido a una empresa o planta específica: resuelve su recurso de reposición, aprueba sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta, amplía un plazo a una central.
+    aviso_de_vulnerabilidad: aviso de seguridad sobre un producto.
+    investigacion: artículo científico o técnico.
+    otro: cualquier otra cosa.
+  equipo: |
+    redes_electricas: equipos propios de subestaciones y redes eléctricas: relés de protección e IED (p. ej. SIPROTEC, Relion, SEL, Multilin), RTU y gateways de subestación (p. ej. SICAM, RTU500), SCADA, EMS o DMS de empresas eléctricas (p. ej. MicroSCADA, Spectrum Power), medidores de energía.
+    generacion_renovable: inversores solares, controladores de parque, turbinas eólicas, sistemas de baterías (BMS) y plataformas de monitoreo de plantas solares.
+    automatizacion_generica: equipos de automatización usados en cualquier industria: PLC, HMI, software de programación de PLC, DCS de procesos, switches, routers o firewalls industriales, servidores OPC, gateways de instrumentación.
+    software_oficina_o_diseno: software de diseño, ingeniería, planeación, gestión de activos o de oficina.
+    otro_sector: equipos médicos, de agua, de edificios (climatización, control de acceso), de vehículos o de estaciones de combustible, y TI general.
+    no_aplica: el documento no es un aviso de vulnerabilidad.
+  areas: |
+    T1 producir electricidad: plantas (solar, eólica, hidráulica, térmica), FNCER, subastas de generación, cargo por confiabilidad.
+    T2 subestaciones, líneas, redes de transmisión o distribución, conexión a la red, calidad del servicio, pérdidas, medición.
+    T3 almacenamiento estacionario: baterías conectadas a la red o a una planta (no baterías de vehículos ni materiales de baterías).
+    T4 ciberseguridad de sistemas de control: vulnerabilidades, ataques, incidentes. Todo aviso de vulnerabilidad lleva T4.
+    T5 operación y mantenimiento eléctricos: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o IA aplicada a la operación. Todo acuerdo del CNO lleva T5.
+    T6 regulación (CREG, MinEnergía, UPME), tarifas, remuneración, cargos, mercado mayorista. Toda resolución o circular de la CREG lleva T6; los acuerdos del CNO no.
+    Ninguna: documentos de otros sectores.

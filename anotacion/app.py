@@ -32,6 +32,10 @@ if int(pyarrow.__version__.split(".")[0]) < 25:
     st.stop()
 from vigilancia import perfiles as pf  # noqa: E402
 
+# Recordatorio junto a cada nota: en el piloto hubo documentos con A y B invertidos (guía v2, sección 8)
+RECORDATORIO = {"A": "A = REDES (transmisión y distribución, sin plantas)",
+                "B": "B = PLANTAS (solar con baterías y eólico, sin redes)"}
+
 COLUMNAS = ["doc_id", "anotador", "bloque", "rel_A", "rel_B", "areas", "tipo", "duda", "notas", "guia",
             "guardado_utc"]
 
@@ -114,7 +118,7 @@ def main():
     # Progreso y navegación
     st.sidebar.progress(hechas.mean(), text=f"{int(hechas.sum())} de {len(mias)} anotados")
     st.sidebar.caption(" · ".join(f"{b}: {int(hechas[mias['bloque'] == b].sum())}/{int((mias['bloque'] == b).sum())}"
-                                  for b in ("piloto", "dev", "test") if (mias["bloque"] == b).any()))
+                                  for b in mias["bloque"].unique()))
     clave_pos = f"pos_{anotador}"
     if clave_pos not in st.session_state:
         pendientes = mias.index[~hechas]
@@ -166,7 +170,7 @@ def main():
 
         rel = {}
         for k in pf.PERFILES:
-            rel[k] = st.radio(f"Relevancia para el perfil {k}", niveles, index=valor(f"rel_{k}"), horizontal=True,
+            rel[k] = st.radio(f"Relevancia para {RECORDATORIO[k]}", niveles, index=valor(f"rel_{k}"), horizontal=True,
                               captions=None, key=f"rel_{k}_{tarea['doc_id']}",
                               help=perfiles[k]["descripcion"])
         nombres = {a: f"{a} · {perfiles['A']['areas'][a]['nombre']}" for a in pf.AREAS}
@@ -180,8 +184,14 @@ def main():
         notas = st.text_area("Notas (opcional)", value="" if previa is None else previa["notas"])
         if st.form_submit_button("Guardar y seguir", type="primary"):
             faltan = [f"relevancia {k}" for k in pf.PERFILES if rel[k] is None] + (["tipo"] if tipo is None else [])
+            ninguno = cfg["tipo_ninguno"]
+            bajas = not faltan and max(rel.values()) <= 2
             if faltan:
                 st.error("Falta: " + ", ".join(faltan))
+            elif bajas and tipo != ninguno:
+                st.error(f"Las dos notas son 1 o 2: el tipo debe ser «{tipos[ninguno]}».")
+            elif not bajas and tipo == ninguno:
+                st.error("Alguna nota es 3 o más: elija un tipo de hallazgo distinto de «ninguno».")
             else:
                 guardar_etiqueta(ruta, {
                     "doc_id": tarea["doc_id"], "anotador": anotador, "bloque": tarea["bloque"],

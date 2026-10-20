@@ -4,6 +4,8 @@
 data/*
 !data/muestra.csv
 !data/muestra.parquet
+!data/muestra_extra.csv
+!data/muestra_extra.parquet
 
 # Salidas regenerables de los enfoques
 predicciones/
@@ -11,8 +13,15 @@ predicciones/
 # Etiquetas en curso: cada anotador guarda su CSV localmente y lo entrega al frente A
 anotaciones/*.csv
 !anotaciones/asignacion.csv
+!anotaciones/asignacion_extra.csv
 
 # Python
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# Modelos del LLM (GGUF), se descargan con huggingface_hub
+models/
+
+# Binarios de llama.cpp (se descargan de GitHub)
+tools/
