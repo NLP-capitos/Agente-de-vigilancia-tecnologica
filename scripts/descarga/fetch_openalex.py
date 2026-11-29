@@ -1,5 +1,4 @@
-"""
-fetch_openalex.py — Trabajos de OpenAlex (datos CC0) para el frente de innovación en energía.
+"""fetch_openalex.py — Trabajos de OpenAlex (datos CC0) para el frente de innovación en energía.
 
 Uso (desde la raíz del repositorio):  python scripts/descarga/fetch_openalex.py  ->  data/openalex.csv
 
@@ -40,7 +39,14 @@ args = ap.parse_args()
 
 
 def abstract(inv):
-    """OpenAlex entrega el resumen como índice invertido {palabra: [posiciones]}."""
+    """Rearma el resumen: OpenAlex lo entrega como índice invertido {palabra: [posiciones]}.
+
+    Args:
+        inv: el índice invertido (o None si el trabajo no tiene resumen).
+
+    Returns:
+        str: las palabras en el orden de sus posiciones, o "" si no hay índice.
+    """
     if not inv:
         return ""
     pos = {i: w for w, idx in inv.items() for i in idx}
@@ -48,6 +54,19 @@ def abstract(inv):
 
 
 def row(w, grupo, label):
+    """Fila del CSV para un trabajo de OpenAlex.
+
+    La URL es el DOI, la página de su ubicación principal o, si no hay ninguna, el id de OpenAlex. instituciones_co
+    son las instituciones colombianas de los autores.
+
+    Args:
+        w: el trabajo, tal como lo devuelve la API.
+        grupo: nombre del grupo de muestreo.
+        label: etiqueta débil del grupo (1 = energía o ingeniería eléctrica, 0 = negativo).
+
+    Returns:
+        dict: la fila, con las columnas de FIELDS (listas separadas por "|").
+    """
     topic = w.get("primary_topic") or {}
     inst_co = sorted({i["display_name"] for a in w.get("authorships", []) for i in a.get("institutions", [])
                       if i.get("country_code") == "CO"})
@@ -68,6 +87,7 @@ def row(w, grupo, label):
 
 
 def main():
+    """Baja --por-grupo trabajos de cada grupo, página por página con el cursor de la API, y escribe el CSV."""
     snap = Snapshot("openalex")
     seen, rows = set(), []
     for grupo, filt, sort, label in GROUPS:

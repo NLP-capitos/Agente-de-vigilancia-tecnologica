@@ -1,0 +1,101 @@
+%% Anexos (después de las referencias; no cuentan en el límite de páginas).
+%% Fuentes: docs/guia_informe.md (secciones 4 y 5) y docs/informe_borrador.md (tabla 28), actualizados con test.
+
+\section{Respuesta a los comentarios del profesor}
+\label{anx:profesor}
+
+La Tabla~\ref{tab:profesor} resume cada comentario del profesor, a la propuesta y durante el proyecto, y qué hicimos con él.
+
+\begin{table*}[t]
+  \caption{Comentarios del profesor a la propuesta y durante el proyecto, y qué se hizo con cada uno.}
+  \label{tab:profesor}
+  \footnotesize
+  \begin{tabular}{@{}L{4.3cm}L{12.6cm}@{}}
+    \toprule
+    Comentario & Qué se hizo \\
+    \midrule
+    Reportar el acuerdo antes del consenso & $\kappa$ y $\alpha$ por par, perfil, área, tipo y fuente, calculados y guardados antes del consenso en el piloto, dev y test (sección~\ref{sec:anotacion}). En test, $\kappa$ binario de 0,49 (A) y 0,59 (B). El piloto quedó bajo (0,10 y 0,24) y llevó a la guía v2. \\
+    Pocos documentos sensibles dejan intervalos amplios en PI2 & 250 candidatos sobremuestreados y un lote dirigido de 108: 157 sensibles en test, por encima de la meta de 140. El IC del agente por decisión es 62--76\%. \\
+    OpenAlex estaba en el corpus pero no en la evaluación & Estrato propio de 75 documentos en la muestra. \\
+    Cómo se calibra el umbral & Isotónica y umbrales ajustados solo en dev; test evaluado una vez; dos puntos de operación (F1 máximo y exhaustividad $\ge$ 95\%). \\
+    Ablaciones del agente & Las cuatro (sin perfil, sin ATT\&CK, solo título y resumen, sin ReAct), en dev y en test (sección~\ref{sec:resablaciones}). \\
+    Línea base supervisada fuerte y reranker & SetFit y XLM-R, reentrenados con el oro del consenso, y \texttt{bge-reranker-v2-m3}. El agente los supera en F1 y \aucpr{}; con McNemar, la diferencia no es significativa frente a SetFit (A y B) ni frente a E3 (B). \\
+    Calibrar la escala 1--5 y escalar por costo & ECE antes y después de la isotónica; dos umbrales que minimizan el costo, con análisis de sensibilidad. En test se escala el 6--10\% y se recupera el 86--87\% de los relevantes. \\
+    Llegar a 800 documentos & 200 documentos extra etiquetados por Claude con la guía v2, validados contra una persona en 40 documentos; se usan para entrenar líneas base, no para evaluar. \\
+    ReAct: compararlo en vez de quitarlo & Ablación con y sin ReAct: la versión sin herramientas es igual o mejor y cuesta menos páginas. Se reporta como hallazgo. \\
+    Etiquetas de test de un integrante que no alcanzaba a anotar & El docente aprobó usar Claude; la parte humana llegó al día siguiente y esas etiquetas quedaron solo como control ($\kappa$ de 0,87 y 0,85 frente al oro). \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Desviaciones frente a la propuesta y el plan}
+\label{anx:desviaciones}
+
+La Tabla~\ref{tab:desviaciones} lista todo lo que hicimos distinto de lo que decían la propuesta o el plan de trabajo, y por qué.
+
+\begin{table*}[t]
+  \caption{Desviaciones frente a la propuesta y el plan de trabajo, con su razón.}
+  \label{tab:desviaciones}
+  \footnotesize
+  \begin{tabular}{@{}L{2.8cm}L{3.3cm}L{5.9cm}L{4.3cm}@{}}
+    \toprule
+    Qué & Propuesta o plan & Lo que se hizo & Por qué \\
+    \midrule
+    Actos de la CREG & 1.120 & 3.074; la descarga se cortó en unos 3.150 de 3.306 y no se reintentaron los fallidos & Listados anuales completos del Gestor Normativo; decisión del equipo \\
+    Composición de la muestra & 175 normativa, 125 revistas, 150 CISA, 150 arXiv & 175 normativa, 125 revistas, 125 CISA, 100 arXiv y 75 OpenAlex & Comentario del profesor sobre OpenAlex \\
+    Servidor del LLM & vLLM & llama.cpp & vLLM no cabe en 4~GB de VRAM \\
+    Plan B por GPU & Kaggle o Colab & Modelo de 3B local, que no hizo falta & Todo debe correr en el PC del equipo \\
+    Modelo del agente & Un LLM de hasta 8B (Qwen2.5-7B) & Qwen3-8B con el razonamiento apagado, comparado en dev con el mismo prompt & Mejor en dev; el razonamiento rompe el JSON y los logprobs \\
+    Razonar antes de la nota & -- & Preparado y descartado sin evaluar & Casi cuatro veces más costoso (15--17 h solo en dev) \\
+    Prompt del agente & Una llamada & Dos pasos: ficha sin perfil y nota por perfil & Sesgo del perfil observado en el piloto \\
+    Anotaciones & 600 humanas & 600 humanas, 108 sensibles anotados por una persona y 662 etiquetas de LLM aparte & Pedido del profesor (800) y meta de sensibles \\
+    Etiquetas de LLM en dev y test & Ninguna & 40 de dev solo en un oro provisional; 280 de test aprobadas por el docente, que al final solo sirvieron de control & Un integrante no alcanzaba a anotar; luego entregó \\
+    Consenso & Igual en dev y test & Dev: notas fuera del rango de los anotadores ajustadas al rango; test: consenso tal cual (17 notas fuera del rango) & Decisión del equipo (21 nov) \\
+    Sensibles al perfil & Al menos 200 (140 en test) & 157 en test: 66 de la muestra y 91 del lote dirigido & La meta se fijó en 140 en test el 20 oct \\
+    Predicciones de test & Todas las ablaciones en test y en los sensibles & ReAct sin ATT\&CK solo en CISA y T4; en el lote dirigido, solo el agente, la ablación sin perfil y las líneas base & Bajar el cómputo de unas 50 a unas 38 h \\
+    SetFit & Librería \texttt{setfit}, textos completos & El mismo método con \texttt{sentence-transformers}, embeddings congelados y 256 tokens & No cambiar el entorno; 4~GB de VRAM \\
+    Línea base ajustada & XLM-R o mDeBERTa & XLM-R & El tokenizador de mDeBERTa necesita un paquete que no está en el entorno \\
+    Paráfrasis & 5 & La original y 4 paráfrasis & Tiempo de cómputo \\
+    Costos de escalamiento & $c_{\mathrm{FN}} = 10$, $c_{\mathrm{FP}} = 1$, $c_{\mathrm{H}} = 3$ & $c_{\mathrm{FN}} = 10$, $c_{\mathrm{FP}} = 3$, $c_{\mathrm{H}} = 1$, fijados el 18 nov, antes de test & Con los del plan nunca convenía escalar \\
+    Normativa base & Base de conocimiento & Enlaces a las normas citadas en la instantánea & Más simple y verificable \\
+    RAGAS & La librería & Su métrica de fidelidad con el LLM local, solo sobre las afirmaciones del documento & La librería no está en el entorno \\
+    Revisión de fidelidad & 100 decisiones, dos personas & 100 decisiones fuera de los 600 y los 108, revisadas por dos instancias de Claude & No sugerir etiquetas; tiempo del equipo (autorizado el 20 nov) \\
+    Pool del nivel 2 & Anotado por personas & Calificado por dos instancias de Claude; 29 documentos con oro humano & Tiempo del equipo (autorizado el 20 nov) \\
+    Consulta bajo demanda & ``Recupera el contexto necesario'' & Perfil, sin pasajes de ATT\&CK & El agente elegido no usa herramientas \\
+    Fechas & Entrega el 10 nov & Entrega el 29 nov & Cambio del curso \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Compromisos de la propuesta y del plan}
+\label{anx:compromisos}
+
+La Tabla~\ref{tab:compromisos} compara lo prometido en la propuesta y el plan con lo que se entrega.
+
+\begin{table}[t]
+  \caption{Qué prometimos y qué se cumplió.}
+  \label{tab:compromisos}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{4.0cm}L{3.9cm}@{}}
+    \toprule
+    Compromiso & Estado \\
+    \midrule
+    600 documentos anotados, con el acuerdo medido antes del consenso & Cumplido \\
+    E1, E2, E3 y el agente & Cumplido \\
+    SetFit, reranker y XLM-R & Cumplido \\
+    Evaluación de nivel 1 con bootstrap y McNemar & Cumplido \\
+    PI2 con suficientes sensibles & Cumplido: 157 (meta de 140) \\
+    Umbral calibrado en dev, ECE y escalamiento por costo & Cumplido \\
+    Cuatro ablaciones & Cumplido, en dev y en test \\
+    Robustez temporal, entre fuentes, de idioma y de paráfrasis & Cumplido; paráfrasis solo en dev \\
+    Simulación de vigilancia de 12 semanas & Cumplido, con dos recorridos \\
+    Verificación literal de fragmentos & Cumplido \\
+    Nivel 2: pool con proyecto y responsable, y 100 decisiones con dos revisores & Cumplido, con revisores LLM autorizados \\
+    RAGAS como apoyo & Cumplido \\
+    Consulta bajo demanda, vigilancia en vivo y correos de prueba & Cumplido (demostración) \\
+    Demo grabada & \pendiente{enlace al video} \\
+    Repositorio público con licencias y un comando que regenera las tablas & \href{https://github.com/NLP-capitos/Agente-de-vigilancia-tecnologica}{Repositorio en GitHub}; \pendiente{confirmar licencia y publicación} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

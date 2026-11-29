@@ -1,0 +1,72 @@
+# Cola de corridas de lanzar.ps1. Una línea por comando, en orden; lo que empieza con # no corre. Se lee al lanzar: un
+# cambio aquí no afecta a una cadena que ya está corriendo.
+#
+#   modelo | instantanea | comando
+#
+#   modelo       clave de config/llm.yaml (qwen3-8b), o "ninguno" si la línea no usa el LLM
+#   instantanea  si / no: si necesita el sitio local en 127.0.0.1:8090 (vigilancia.react y vigilancia.simulacion)
+#   comando      empieza con "python" (el del entorno NLP) y debe aceptar --pendientes, que cuenta lo que falta sin
+#                escribir nada. Así se salta lo terminado y se reanuda donde iba.
+#
+# Con --reusar v3_qwen3 se copia lo que tendría el prompt idéntico: las fichas y, en título y resumen, las notas de los
+# documentos cuyo texto no cambia; en ReAct, la nota cuando el modelo responde sin reunir nada.
+
+# ---------- Paso 1 del plan vigente: ablaciones en dev con Qwen3 (dev180, perfiles A y B) ----------
+# (1) Sin perfil
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_sin_perfil --reusar v3_qwen3
+# (2) Solo título y resumen
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_titulo_resumen --reusar v3_qwen3
+# (3) Con ReAct (frente a v3_qwen3 sin herramientas, ya corrido)
+qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_dev180.txt --version v3_qwen3 --reusar v3_qwen3
+# (4) ReAct sin ATT&CK: primero el subconjunto donde el PLAN la mide (avisos de CISA y documentos con T4 en la ficha de
+#     v3_qwen3: 55 documentos) y después el resto de dev180
+qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_dev180.txt --solo-cisa-t4 --version v3_qwen3_sin_attack --reusar v3_qwen3
+qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_dev180.txt --version v3_qwen3_sin_attack --reusar v3_qwen3
+
+# ---------- Paso 2 del plan vigente: paráfrasis del prompt de la nota. Quitar el # cuando toque. ----------
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_p1 --reusar v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_p2 --reusar v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_p3 --reusar v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_p4 --reusar v3_qwen3
+
+# ---------- Paso 4 (adelantado, 18 nov): XLM-R con el oro de dev actual; se reentrena con el consenso. GPU libre. ----------
+ninguno | no | python -m vigilancia.xlmr --oro predicciones/oro_dev_santiago.csv --folds 5 --n-debiles 0 --peso-humano 1 --claude --dev-llm --max-tokens 256 --lote 8 --checkpointing --out predicciones/xlmr.jsonl
+
+# ---------- v3_qwen3_razona (Qwen3 piensa antes de la nota): NO SE CORRE, descartada por costo (decisión del 18 nov) ----------
+# Preparada y probada (bitácora, sección 4), pero cuesta ~170 s por evaluación frente a ~45 s de v3_qwen3: unas 15–17 h
+# para dev180. Se congela v3_qwen3. La línea queda comentada solo como registro; las 4 de la prueba de humo están hechas.
+# qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_razona --reusar v3_qwen3
+
+# ---------- TEST (paso 5): activado el 18 nov con el visto bueno de Santiago. Solo genera predicciones; ----------
+# la evaluación única se hace al final, con el oro de test congelado. Versión congelada: v3_qwen3. Las 420 de la
+# partición test y los 108 sensibles dirigidos (predicciones/ids_test_sensibles.txt). SetFit y XLM-R en test van
+# después del consenso de dev, porque se reentrenan con ese oro.
+# Recorte (19 nov): sin ATT&CK solo en CISA y T4 (donde lo mide el PLAN); en los 108 sensibles, solo el agente y
+# "sin perfil" (control de PI2). Las líneas recortadas quedan comentadas.
+qwen3-8b | no | python -m vigilancia.agente --particion test --confirmo-test --version v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_test_sensibles.txt --version v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --particion test --confirmo-test --version v3_qwen3_sin_perfil --reusar v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_test_sensibles.txt --version v3_qwen3_sin_perfil --reusar v3_qwen3
+qwen3-8b | no | python -m vigilancia.agente --particion test --confirmo-test --version v3_qwen3_titulo_resumen --reusar v3_qwen3
+# (recorte 19 nov, ~38 h) qwen3-8b | no | python -m vigilancia.agente --ids predicciones/ids_test_sensibles.txt --version v3_qwen3_titulo_resumen --reusar v3_qwen3
+# Simulación de 12 semanas (nivel 2), adelantada el 20 nov antes de ReAct para liberar la revisión humana; umbrales recalibrados con el consenso
+qwen3-8b | si | python -m vigilancia.simulacion --recorrido agente --version v3_qwen3 --desde 2026-07-06 --semanas 12
+qwen3-8b | si | python -m vigilancia.simulacion --version v3_qwen3 --desde 2026-07-06 --semanas 12
+qwen3-8b | si | python -m vigilancia.react --particion test --confirmo-test --version v3_qwen3 --reusar v3_qwen3
+# (recorte 19 nov, ~38 h) qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_test_sensibles.txt --version v3_qwen3 --reusar v3_qwen3
+qwen3-8b | si | python -m vigilancia.react --particion test --confirmo-test --solo-cisa-t4 --version v3_qwen3_sin_attack --reusar v3_qwen3
+# (recorte 19 nov, ~38 h) qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_test_sensibles.txt --solo-cisa-t4 --version v3_qwen3_sin_attack --reusar v3_qwen3
+# (recorte 19 nov, ~38 h) qwen3-8b | si | python -m vigilancia.react --particion test --confirmo-test --version v3_qwen3_sin_attack --reusar v3_qwen3
+# (recorte 19 nov, ~38 h) qwen3-8b | si | python -m vigilancia.react --ids predicciones/ids_test_sensibles.txt --version v3_qwen3_sin_attack --reusar v3_qwen3
+
+# ---------- Después de test (agregado el 19 nov en la noche): con la GPU libre del LLM ----------
+# XLM-R reentrenado con el oro del consenso (180 humanos): validación cruzada en dev y, entrenado con todo dev, test.
+ninguno | no | python -m vigilancia.xlmr --oro predicciones/oro_dev_consenso.csv --folds 5 --n-debiles 0 --peso-humano 1 --claude --dev-llm --max-tokens 256 --lote 8 --checkpointing --out predicciones/xlmr_consenso.jsonl
+ninguno | no | python -m vigilancia.xlmr --oro predicciones/oro_dev_consenso.csv --n-debiles 0 --peso-humano 1 --claude --max-tokens 256 --lote 8 --checkpointing --confirmo-test --out predicciones/xlmr_consenso_test.jsonl
+# SetFit reentrenado con el oro del consenso (validación cruzada en dev y modelo final con test + los 108) y el reranker con los 108 sensibles (21 nov)
+ninguno | no | python -m vigilancia.setfit_base --oro predicciones/oro_dev_consenso.csv --folds 5 --n-debiles 0 --peso-humano 1 --iteraciones 20 --max-tokens 256 --lote 8 --checkpointing --claude --dev-llm --out predicciones/setfit_consenso.jsonl
+ninguno | no | python -m vigilancia.setfit_base --oro predicciones/oro_dev_consenso.csv --n-debiles 0 --peso-humano 1 --iteraciones 20 --max-tokens 256 --lote 8 --checkpointing --claude --confirmo-test --out predicciones/setfit_consenso_test.jsonl
+ninguno | no | python -m vigilancia.reranker
+
+# Nivel 2: RAGAS como apoyo (22 nov), sobre las 100 decisiones de la revisión de fidelidad
+qwen3-8b | no | python -m vigilancia.ragas_fidelidad --sim data/simulacion_agente --plantilla data/nivel2/fidelidad_claude.csv

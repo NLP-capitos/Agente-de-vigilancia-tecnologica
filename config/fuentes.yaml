@@ -1,0 +1,20 @@
+# Registro de fuentes en lista blanca de la vigilancia en vivo (plan vigente, paso 6b; propuesta, "registro de fuentes").
+# vigilancia.vivo solo abre páginas de las fuentes de aquí con `activa: true`. Se aplica en el código, no en el prompt: una URL
+# de otro servidor, también por una redirección, no se abre. La simulación (nivel 2) no usa este archivo: su única fuente es
+# la instantánea local (vigilancia.herramientas).
+#
+# Cada fuente:
+#   id           nombre corto
+#   url          dirección base; la lista blanca es el servidor y el puerto de esta URL
+#   secciones    partes del sitio con índice por fecha: <url>/<seccion>/index.html y <url>/<seccion>/<AAAA-Sss>.html, el mismo
+#                formato de la instantánea, y los documentos en <url>/doc/<id>.html
+#   descripcion  qué trae: la lee el agente al navegar
+#   activa       true para visitarla
+#
+# El puerto debe ser el del servidor: python -m vigilancia.vivo servidor --puerto 8091
+fuentes:
+  - id: subidos
+    url: http://127.0.0.1:8091/
+    secciones: [subidos]
+    descripcion: Página local del proyecto, con los documentos que el equipo sube por un formulario. Solo escucha en 127.0.0.1.
+    activa: true

@@ -1,0 +1,15 @@
+%% 7. Conclusiones y trabajo futuro. Cifras de test (reportes/test/) y nivel 2 (reportes/nivel2.md).
+\section{Conclusiones y trabajo futuro}
+\label{sec:conclusiones}
+
+Construimos y evaluamos un agente de vigilancia tecnológica que decide la relevancia de un documento para un perfil explícito, con un LLM local de 8B en una GPU de 4~GB. Con todo fijado en dev y test evaluado una sola vez, concluimos lo siguiente.
+
+\begin{enumerate}
+  \item \textbf{PI1.} El agente es el mejor enfoque en los dos perfiles: F1 de 0,73 en A y 0,55 en B, y \aucpr{} de 0,79 y 0,63 (ponderados), frente a un F1 máximo de 0,32 y 0,45 de las seis líneas base. En A gana con significancia a todas salvo SetFit; en B, a E1, E2, el reranker y XLM-R, pero no a E3 ni a SetFit. Con 35 y 45 relevantes, los intervalos son anchos.
+  \item \textbf{PI2.} Al cambiar de perfil, el agente cambia en la dirección correcta en el 68\% de los documentos sensibles de test (69\% con el lote dirigido) por decisión y en el 92\% por orden. Ninguna línea base pasa del 60\% por decisión, y sin el perfil el agente cae al 14--15\%.
+  \item \textbf{PI3.} Con el recorrido fijo, el agente encuentra el 64\% (A) y el 74\% (B) de los relevantes del pool, con 20,56 y 12,65 páginas por hallazgo; notifica al responsable correcto en el 71\% y el 93\% de los casos, con 5,83 a 6,08 alertas por semana, de las que solo el 22--37\% es relevante. El 91\% de las justificaciones revisadas es fiel y el 86--88\% de los fragmentos aparece tal cual en el documento. Cuando el agente elige las fuentes, A queda parecido, pero B cae al 23\%.
+  \item \textbf{Lo que aporta y lo que no.} El perfil explícito es el componente que más aporta. ReAct, ATT\&CK, los ejemplos en el prompt y las reglas adicionales no mejoraron al agente.
+  \item \textbf{Viabilidad.} El agente corre en una GPU de 4~GB, en cerca de un minuto por documento y perfil, con salida estructurada, una probabilidad bien calibrada y fragmentos verificables.
+\end{enumerate}
+
+\paragraph{Trabajo futuro.} El análisis de errores marca el camino. Primero, darle a la ficha información sobre dónde se usa cada producto de los avisos de CISA, por ejemplo un catálogo de equipos, porque ahí está el cuello de botella de A. Segundo, separar en el prompt la prioridad del área de la regla de reenvío, para que ``T6 es prioritaria'' no baste para un 4. Tercero, calibrar el umbral de A con más relevantes. Cuarto, mejorar la selección de fuentes del recorrido del agente, que en B perdió la mayoría de los relevantes. También queda probar el razonamiento de Qwen3 con más cómputo, perfiles nuevos sin reglas escritas a mano, la revisión humana de una parte del pool y de la fidelidad, y la vigilancia sobre sitios reales en vez de la instantánea.

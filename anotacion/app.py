@@ -1,7 +1,9 @@
-"""
-App de anotación (Streamlit). Un documento a la vez: relevancia 1–5 para el perfil A y para el B,
-áreas T1–T6 y tipo de hallazgo. Cada anotador ve solo sus documentos asignados y sus propias etiquetas,
-y guarda en su propio CSV: anotaciones/<anotador>.csv.
+"""App de anotación (Streamlit): de aquí salen las etiquetas humanas con que se evalúan los enfoques.
+
+Un documento a la vez: relevancia 1–5 para el perfil A y para el B, áreas T1–T6 y tipo de hallazgo.
+Cada anotador ve solo sus documentos asignados y sus propias etiquetas, y guarda en su propio CSV:
+anotaciones/<anotador>.csv. Con --muestra y --asignacion sirve también para otros lotes (p. ej., los
+108 sensibles de vigilancia.muestra_sensibles).
 
 Uso:   streamlit run anotacion/app.py -- --anotador santiago
        (sin --anotador, se elige en la barra lateral)
@@ -41,6 +43,12 @@ COLUMNAS = ["doc_id", "anotador", "bloque", "rel_A", "rel_B", "areas", "tipo", "
 
 
 def argumentos():
+    """Lee los argumentos que van después de `--` en `streamlit run`.
+
+    Returns:
+        argparse.Namespace: anotador (None si no se dio), rutas de la muestra y de la asignación, y carpeta de
+        los CSV de cada anotador.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--anotador")
     ap.add_argument("--muestra", default=str(RAIZ / "data" / "muestra.parquet"))
@@ -51,29 +59,66 @@ def argumentos():
 
 @st.cache_data
 def cargar_muestra(ruta):
+    """Lee la muestra con los textos, indexada por doc_id (en caché).
+
+    Args:
+        ruta: el parquet de la muestra (por defecto, data/muestra.parquet).
+
+    Returns:
+        pd.DataFrame: un documento por fila, con título, resumen, texto y metadatos.
+    """
     return pd.read_parquet(ruta).set_index("doc_id")
 
 
 @st.cache_data
 def cargar_asignacion(ruta):
+    """Lee qué documentos anota cada quien (en caché).
+
+    Args:
+        ruta: el CSV de la asignación (por defecto, anotaciones/asignacion.csv).
+
+    Returns:
+        pd.DataFrame: una fila por documento y anotador, con su bloque y su orden.
+    """
     return pd.read_csv(ruta)
 
 
 @st.cache_data
 def cargar_config():
+    """Lee la configuración de la app, los perfiles y la taxonomía (en caché).
+
+    Returns:
+        tuple: (config/anotacion.yaml como dict, los dos perfiles de pf.todos(), la taxonomía).
+    """
     with open(RAIZ / "config" / "anotacion.yaml", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     return cfg, pf.todos(), pf.taxonomia()
 
 
 def leer_etiquetas(ruta):
+    """Lee las etiquetas que ya guardó el anotador.
+
+    Args:
+        ruta: Path del CSV del anotador (anotaciones/<anotador>.csv).
+
+    Returns:
+        pd.DataFrame: una fila por documento anotado, indexada por doc_id; vacía (con las COLUMNAS) si el CSV
+        todavía no existe. Lo vacío queda como "", no como NaN.
+    """
     if not ruta.exists():
         return pd.DataFrame(columns=COLUMNAS).set_index("doc_id")
     return pd.read_csv(ruta, dtype={"notas": str, "areas": str}, keep_default_na=False).set_index("doc_id")
 
 
 def guardar_etiqueta(ruta, fila):
-    """Inserta o reemplaza la etiqueta del documento y reescribe el CSV de forma atómica."""
+    """Inserta o reemplaza la etiqueta del documento y reescribe el CSV de forma atómica.
+
+    Escribe primero un .tmp y luego lo pone en lugar del CSV (os.replace): un corte no deja el archivo a medias.
+
+    Args:
+        ruta: Path del CSV del anotador.
+        fila: dict con doc_id y el resto de COLUMNAS.
+    """
     df = leer_etiquetas(ruta)
     df.loc[fila["doc_id"]] = {k: v for k, v in fila.items() if k != "doc_id"}
     tmp = ruta.with_suffix(".tmp")
@@ -82,6 +127,11 @@ def guardar_etiqueta(ruta, fila):
 
 
 def panel_perfiles(perfiles):
+    """Muestra en la barra lateral un desplegable por perfil, con su descripción, sus áreas y sus proyectos.
+
+    Args:
+        perfiles: los dos perfiles, como los devuelve pf.todos().
+    """
     for k, p in perfiles.items():
         with st.sidebar.expander(f"Perfil {k}"):
             st.write(p["descripcion"])
@@ -91,6 +141,11 @@ def panel_perfiles(perfiles):
 
 
 def main():
+    """Arma la página: progreso y navegación en la barra lateral, el documento y el formulario de etiquetas.
+
+    Abre en el primer documento pendiente. Al guardar, exige las dos notas y el tipo, y revisa que el tipo cuadre con
+    las notas: si las dos son 1 o 2, el tipo es «ninguno»; si alguna es 3 o más, no puede serlo.
+    """
     args = argumentos()
     st.set_page_config(page_title="Anotación de relevancia", layout="wide")
     cfg, perfiles, tax = cargar_config()
@@ -166,6 +221,14 @@ def main():
         niveles = [1, 2, 3, 4, 5]
 
         def valor(col):
+            """Posición de la nota ya guardada, para dejarla marcada en el formulario.
+
+            Args:
+                col: columna de la nota (rel_A o rel_B).
+
+            Returns:
+                int | None: índice en niveles, o None si el documento no tiene esa nota guardada.
+            """
             return None if previa is None or previa[col] in ("", None) else niveles.index(int(previa[col]))
 
         rel = {}

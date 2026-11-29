@@ -1,0 +1,355 @@
+%% 5. Resultados. Test: evaluación única del 22 nov 2026 (reportes/test/). Dev: reportes/resultados_devcons/dev/tablas.md.
+%% Fuentes por tabla:
+%%   tab:dev            reportes/resultados_devcons/dev/tablas.md (sin ponderar; SetFit y XLM-R con n = 140)
+%%   tab:pi1            reportes/test/pi1.md (ponderado)
+%%   tab:mcnemar        reportes/test/pi1.md (McNemar; igual en pi1_sin_ponderar.md)
+%%   tab:sinponderar    reportes/test/pi1_sin_ponderar.md y reportes/test/resultados/test/tablas.md (segundo punto)
+%%   tab:pi2            reportes/test/pi2.md y pi2_con_dirigidos.md
+%%   tab:ablaciones     reportes/test/ablaciones.md (ponderado) y ablacion_sin_attack.md
+%%   tab:escalamiento   reportes/test/escalamiento.md (sin ponderar) y reportes/calibracion_e4_v3_qwen3.md (dev)
+%%   tab:robustez       reportes/test/robustez.md (sin ponderar) y reportes/robustez_parafrasis_devcons.md
+%%   tab:nivel2, tab:fidelidad   reportes/nivel2.md y data/nivel2/acuerdo_pool.md
+%% Los IC de bootstrap cambian en la segunda cifra entre reportes; cada tabla usa los de su reporte.
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Desarrollo: lo que se vio antes de test}
+\label{sec:resdev}
+
+La Tabla~\ref{tab:dev} resume dev, con el umbral de F1 máximo en los mismos datos, que es optimista. Sirvió para elegir y no se reporta como resultado final. El agente fue el mejor en A, con \aucpr{} de 0,49 [0,29; 0,71], y superó con McNemar a E1, E2, E3 y el reranker ($p \le 0{,}009$); frente a SetFit y XLM-R la diferencia no fue significativa ($p = 0{,}096$). En B, SetFit quedó por encima (0,82 frente a 0,73; $p = 0{,}34$), aunque con 140 documentos y entrenado con las etiquetas de un solo anotador. En PI2, el agente fue el que más cambió en la dirección correcta (69\% por decisión, con 26 sensibles), y sin el perfil cayó a 27\%.
+
+\begin{table}[t]
+  \caption{Dev (180 documentos; 19 relevantes para A y 17 para B), sin ponderar, con el umbral de F1 máximo en los mismos datos. PI2 en porcentaje, sobre 26 sensibles (21 para SetFit y XLM-R). *Validación cruzada en 140 documentos, con etiquetas de un anotador anteriores al consenso; para test se reentrenaron con el oro del consenso.}
+  \label{tab:dev}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{\aucpr} & \multicolumn{2}{c}{F1} & \multicolumn{2}{c}{PI2} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Enfoque & A & B & A & B & decisión & orden \\
+    \midrule
+    E1 léxico & 0,27 & 0,44 & 0,37 & 0,44 & 54 & 77 \\
+    E2 TF-IDF & 0,19 & 0,25 & 0,36 & 0,42 & 31 & 54 \\
+    E3 semántico & 0,20 & 0,56 & 0,26 & 0,62 & 27 & 81 \\
+    Reranker & 0,17 & 0,26 & 0,24 & 0,40 & 50 & 81 \\
+    SetFit* & 0,31 & \textbf{0,82} & 0,40 & \textbf{0,83} & 57 & 71 \\
+    XLM-R* & 0,34 & 0,53 & 0,36 & 0,55 & 38 & 71 \\
+    \textbf{Agente} & \textbf{0,49} & 0,73 & \textbf{0,54} & 0,70 & \textbf{69} & \textbf{88} \\
+    Agente sin perfil & 0,22 & 0,43 & 0,40 & 0,55 & 27 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{PI1: el agente frente a las líneas base}
+\label{sec:pi1}
+
+La Tabla~\ref{tab:pi1} es el resultado principal: test, con los umbrales fijados en dev y las métricas ponderadas por el peso de inclusión. El agente es el mejor enfoque en los dos perfiles. En A obtiene F1 de 0,73 [0,52; 0,87] y \aucpr{} de 0,79 [0,54; 0,93], con precisión de 0,66 y exhaustividad de 0,82; la mejor línea base, SetFit, llega a 0,32 y 0,38. En B obtiene F1 de 0,55 [0,32; 0,75] y \aucpr{} de 0,63 [0,41; 0,85], con precisión de 0,51 y exhaustividad de 0,60; la mejor línea base, E3, llega a 0,45 y 0,38. Con 35 relevantes en A y 45 en B, los intervalos son anchos y se solapan con los de las mejores líneas base. El $p$ del agente está bien calibrado aun antes de la isotónica (ECE de 0,03 y 0,04), igual que el de SetFit; E2 y XLM-R quedan entre 0,25 y 0,40. El reranker, con su umbral de dev, encuentra todos los relevantes de A, pero con precisión de 0,10.
+
+\begin{table*}[t]
+  \caption{PI1 en test (420 documentos; 35 relevantes para A y 45 para B), ponderado por el peso de inclusión, con los umbrales fijados en dev. Entre corchetes, IC 95\% por bootstrap. $\kappa$: concordancia binaria con el oro. ECE: del puntaje sin calibrar, solo para los enfoques que dan una probabilidad. En negrita, el mejor valor de cada columna.}
+  \label{tab:pi1}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+     & \multicolumn{4}{c}{Perfil A (redes)} & \multicolumn{4}{c}{Perfil B (plantas)} \\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-9}
+    Enfoque & F1 & \aucpr & $\kappa$ & ECE & F1 & \aucpr & $\kappa$ & ECE \\
+    \midrule
+    E1 léxico & 0,10 [0,02; 0,20] & 0,12 [0,07; 0,23] & 0,01 & -- & 0,34 [0,17; 0,51] & 0,26 [0,14; 0,49] & 0,30 & -- \\
+    E2 TF-IDF & 0,30 [0,17; 0,43] & 0,21 [0,12; 0,36] & 0,22 & 0,38 & 0,33 [0,15; 0,50] & 0,27 [0,12; 0,49] & 0,28 & 0,40 \\
+    E3 semántico & 0,04 [0,01; 0,08] & 0,11 [0,08; 0,18] & $-$0,02 & -- & 0,45 [0,24; 0,65] & 0,38 [0,23; 0,59] & 0,42 & -- \\
+    Reranker & 0,19 [0,11; 0,27] & 0,12 [0,07; 0,22] & 0,09 & -- & 0,35 [0,17; 0,53] & 0,25 [0,10; 0,52] & 0,30 & -- \\
+    SetFit & 0,32 [0,13; 0,53] & 0,38 [0,19; 0,62] & 0,28 & 0,04 & 0,28 [0,14; 0,48] & 0,29 [0,18; 0,51] & 0,26 & 0,04 \\
+    XLM-R & 0,17 [0,08; 0,27] & 0,24 [0,09; 0,49] & 0,07 & 0,37 & 0,33 [0,15; 0,50] & 0,37 [0,12; 0,61] & 0,28 & 0,25 \\
+    \textbf{Agente (E4)} & \textbf{0,73} [0,52; 0,87] & \textbf{0,79} [0,54; 0,93] & \textbf{0,71} & \textbf{0,03} & \textbf{0,55} [0,32; 0,75] & \textbf{0,63} [0,41; 0,85] & \textbf{0,53} & \textbf{0,04} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Significancia.} La Tabla~\ref{tab:mcnemar} compara las decisiones del agente con las de cada línea base. En A, el agente acierta más que todas, con $p < 0{,}001$, salvo frente a SetFit ($p = 0{,}12$). En B gana con significancia a E1, E2, el reranker y XLM-R, pero no a E3 ($p = 0{,}75$) ni a SetFit, que incluso tiene más aciertos exclusivos (22 frente a 15; $p = 0{,}32$). McNemar cuenta aciertos en todos los documentos, y la mayoría son negativos, así que favorece a los enfoques conservadores: en B, SetFit tiene una especificidad de 0,99 y una exhaustividad de 0,19.
+
+\begin{table}[t]
+  \caption{McNemar pareado en test, sobre las decisiones con el umbral de dev. LB: documentos en los que solo acierta la línea base; Ag.: en los que solo acierta el agente.}
+  \label{tab:mcnemar}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{Perfil A} & \multicolumn{2}{c}{Perfil B} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Frente a & LB / Ag. & $p$ & LB / Ag. & $p$ \\
+    \midrule
+    E1 léxico & 13 / 75 & $< 0{,}001$ & 16 / 42 & 0,001 \\
+    E2 TF-IDF & 16 / 109 & $< 0{,}001$ & 18 / 63 & $< 0{,}001$ \\
+    E3 semántico & 20 / 70 & $< 0{,}001$ & 18 / 21 & 0,749 \\
+    Reranker & 9 / 233 & $< 0{,}001$ & 21 / 44 & 0,006 \\
+    SetFit & 19 / 31 & 0,119 & 22 / 15 & 0,324 \\
+    XLM-R & 13 / 170 & $< 0{,}001$ & 14 / 34 & 0,006 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Sin ponderar y segundo punto de operación.} Sin ponderar (Tabla~\ref{tab:sinponderar} y Figura~\ref{fig:pr}), el agente sigue primero: \aucpr{} de 0,62 [0,46; 0,79] en A y 0,80 [0,67; 0,90] en B. Las líneas base de B quedan más cerca (SetFit 0,69 y E3 0,58), porque la ponderación le quita peso a los estratos que la muestra sobrerrepresenta. Con el segundo umbral fijado en dev (exhaustividad de al menos 95\%), el agente encuentra todos los relevantes de test en los dos perfiles, con precisión de 0,09 en A y 0,13 en B. SetFit, con su umbral de dev, no sostiene esa exhaustividad (0,47 y 0,48).
+
+\begin{table}[t]
+  \caption{Test sin ponderar (F1 y \aucpr) y segundo punto de operación (umbral de exhaustividad $\ge$ 95\% fijado en dev; precisión / exhaustividad, ponderadas).}
+  \label{tab:sinponderar}
+  \footnotesize
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+     & \multicolumn{4}{c}{Sin ponderar} & \multicolumn{2}{c}{R $\ge$ 95\% en dev} \\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-7}
+     & \multicolumn{2}{c}{F1} & \multicolumn{2}{c}{\aucpr} & A & B \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Enfoque & A & B & A & B & P / R & P / R \\
+    \midrule
+    E1 léxico & 0,19 & 0,48 & 0,17 & 0,40 & 0,06 / 1,00 & 0,08 / 0,61 \\
+    E2 TF-IDF & 0,31 & 0,37 & 0,16 & 0,26 & 0,09 / 0,99 & 0,06 / 1,00 \\
+    E3 semántico & 0,16 & 0,62 & 0,18 & 0,58 & 0,08 / 1,00 & 0,11 / 0,84 \\
+    Reranker & 0,21 & 0,45 & 0,21 & 0,31 & 0,08 / 1,00 & 0,10 / 0,85 \\
+    SetFit & 0,47 & 0,65 & 0,49 & 0,69 & 0,19 / 0,47 & 0,31 / 0,48 \\
+    XLM-R & 0,23 & 0,55 & 0,36 & 0,47 & 0,06 / 1,00 & 0,05 / 1,00 \\
+    \textbf{Agente} & \textbf{0,68} & \textbf{0,68} & \textbf{0,62} & \textbf{0,80} & 0,09 / 1,00 & 0,13 / 1,00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/pr_test.png}
+  \caption{Curvas de precisión--exhaustividad en test (420 documentos), por perfil. Las curvas y los \aucpr{} de la leyenda son sin ponderar (Tabla~\ref{tab:sinponderar}); la línea gris es la proporción de relevantes.}
+  \Description{Dos paneles, uno por perfil, con las curvas de precisión contra exhaustividad de los siete enfoques. La curva del agente queda por encima de las demás en casi todo el rango, sobre todo en el perfil A.}
+  \label{fig:pr}
+\end{figure*}
+
+\paragraph{De dev a test.} En dev, SetFit superaba al agente en B; en test, ya reentrenado con el oro del consenso, queda por debajo, ponderado y sin ponderar. En A, el \aucpr{} del agente pasa de 0,49 en dev a 0,62 sin ponderar en test. El agente no cambió entre dev y test, y con 19 y 35 relevantes de A los intervalos se solapan, así que no leemos estas diferencias como cambios reales.
+
+\subsection{PI2: cambio de perfil}
+\label{sec:pi2}
+
+En los 66 documentos sensibles de test, el agente cambia en la dirección correcta en el 68\% [56; 78] por decisión y en el 92\% por orden (Tabla~\ref{tab:pi2} y Figura~\ref{fig:pi2}). La mejor línea base por decisión es SetFit (47\%), y por orden, E1 y el reranker (85\%). Con el lote dirigido (157 sensibles), el agente queda en 69\% [62; 76], con un intervalo más estrecho, y SetFit sube a 60\%. Sin el perfil, el agente cae a 14--15\% por decisión, y por orden da 0\% por construcción: el prompt es el mismo para A y B, así que los dos puntajes coinciden. E1, E3 y el reranker ordenan bien (82--85\%) pero deciden mal (24--44\%): su puntaje sí capta la diferencia entre perfiles, pero sus umbrales de dev no la convierten en decisiones.
+
+\begin{table}[t]
+  \caption{PI2: documentos sensibles al perfil en los que cada enfoque cambia en la dirección correcta entre A y B, en porcentaje, con IC 95\% de Wilson. Dec.: acierta la decisión en los dos perfiles. Ord.: el puntaje es mayor en el perfil correcto.}
+  \label{tab:pi2}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{66 sensibles de test} & \multicolumn{2}{c}{157, con el lote dirigido} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Enfoque & Dec. [IC] & Ord. & Dec. [IC] & Ord. \\
+    \midrule
+    E1 léxico & 42 [31; 54] & 85 & 44 [36; 52] & 82 \\
+    E2 TF-IDF & 20 [12; 31] & 52 & 21 [15; 28] & 61 \\
+    E3 semántico & 24 [16; 36] & 82 & 24 [18; 31] & 83 \\
+    Reranker & 38 [27; 50] & 85 & 43 [35; 50] & 83 \\
+    SetFit & 47 [35; 59] & 76 & 60 [52; 67] & 81 \\
+    XLM-R & 15 [8; 26] & 70 & 32 [25; 39] & 68 \\
+    \textbf{Agente} & \textbf{68} [56; 78] & \textbf{92} & \textbf{69} [62; 76] & \textbf{92} \\
+    Agente sin perfil & 14 [7; 24] & 0 & 15 [10; 22] & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figuras/pi2_test.png}
+  \caption{PI2 con el lote dirigido (157 documentos sensibles): proporción que cambia en la dirección correcta por decisión (azul) y por orden (naranja), con IC 95\% de Wilson.}
+  \Description{Gráfico de puntos con intervalos para ocho enfoques. El agente tiene el valor más alto por decisión (69 por ciento) y por orden (92 por ciento); el agente sin perfil, el más bajo.}
+  \label{fig:pi2}
+\end{figure*}
+
+\subsection{Ablaciones}
+\label{sec:resablaciones}
+
+El perfil es lo que más aporta (Tabla~\ref{tab:ablaciones} y Figura~\ref{fig:ablaciones}). Sin él, el F1 baja de 0,73 a 0,45 en A y de 0,55 a 0,35 en B, el \aucpr{} de B cae de 0,63 a 0,31 y PI2 por decisión baja de 68\% a 14\%. McNemar frente al agente completo da $p < 0{,}001$ en A (90 documentos en los que solo acierta el agente completo, frente a 6) y $p = 0{,}034$ en B (26 frente a 12). Leer solo el título y el resumen empeora A (F1 de 0,57; 26 frente a 8, $p = 0{,}003$) y deja B igual (0,57; $p = 0{,}29$). ReAct no mejora al agente: en A el F1 baja a 0,49 (26 frente a 1, $p < 0{,}001$); en B acierta algo más (F1 de 0,56; 19 frente a 8, $p = 0{,}052$), y en los dos perfiles cuesta 1,5 páginas por documento en vez de 1.
+
+\begin{table*}[t]
+  \caption{Ablaciones en test (420 documentos), ponderado, con los umbrales de cada variante fijados en dev. Entre corchetes, IC 95\% por bootstrap; los del agente completo salen de otra corrida del bootstrap que los de la Tabla~\ref{tab:pi1} y cambian en la segunda cifra. PI2 sobre los 66 sensibles de test.}
+  \label{tab:ablaciones}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{Perfil A} & \multicolumn{2}{c}{Perfil B} & PI2 (\%) & Páginas por \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Variante & F1 & \aucpr & F1 & \aucpr & dec. / orden & documento (A / B) \\
+    \midrule
+    \textbf{Agente completo (sin ReAct)} & \textbf{0,73} [0,52; 0,87] & \textbf{0,79} [0,52; 0,93] & 0,55 [0,33; 0,74] & 0,63 [0,41; 0,87] & \textbf{68} / \textbf{92} & 1,00 / 1,00 \\
+    Sin perfil & 0,45 [0,29; 0,60] & 0,62 [0,38; 0,83] & 0,35 [0,19; 0,52] & 0,31 [0,16; 0,58] & 14 / 0 & 1,00 / 1,00 \\
+    Solo título y resumen & 0,57 [0,38; 0,73] & 0,70 [0,47; 0,89] & \textbf{0,57} [0,35; 0,74] & 0,62 [0,37; 0,83] & 64 / 88 & 1,00 / 1,00 \\
+    Con ReAct & 0,49 [0,30; 0,67] & 0,59 [0,32; 0,80] & 0,56 [0,33; 0,77] & \textbf{0,67} [0,47; 0,87] & 67 / 91 & 1,50 / 1,48 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{ATT\&CK.} La ablación sin ATT\&CK se corrió en los 132 avisos de CISA o documentos de T4 de test, con 11 relevantes para A y solo 3 para B. En A, ReAct sin ATT\&CK y el agente sin herramientas toman las mismas decisiones (F1 de 0,77; \aucpr{} de 0,93 y 0,94). Con ATT\&CK, el \aucpr{} casi no cambia (0,91), pero con el umbral de dev el F1 cae a 0,40, con precisión de 0,25: en 19 documentos solo acierta la versión sin ATT\&CK, y en ninguno lo contrario ($p < 0{,}001$). En B ninguna versión encuentra los 3 relevantes. ATT\&CK no aporta.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figuras/ablaciones_test.png}
+  \caption{Ablaciones en test: F1 ponderado con su IC 95\% por perfil, y páginas por documento (promedio de A y B). La última fila se mide solo en los 132 avisos de CISA o documentos de T4, donde B tiene 3 relevantes; por eso su F1 de B es 0.}
+  \Description{A la izquierda, puntos con intervalos del F1 de cinco variantes en los perfiles A y B; a la derecha, barras con las páginas por documento. Solo la variante con ReAct pasa de una página por documento.}
+  \label{fig:ablaciones}
+\end{figure*}
+
+\subsection{Calibración y escalamiento}
+\label{sec:rescalibracion}
+
+Con la curva y los umbrales de dev, la isotónica mejora la calibración en B (ECE de 0,07 a 0,02) y no la cambia en A (0,05 a 0,05) (Tabla~\ref{tab:escalamiento} y Figura~\ref{fig:confiabilidad}). La política escala el 6\% de los documentos en A y el 10\% en B. Sumando lo aceptado y lo escalado, recupera el 86\% y el 87\% de los relevantes, y lo que acepta directamente tiene precisión de 0,68 y 0,86. En B el resultado es casi igual al de dev (10\% de escalados y 88\% de exhaustividad); en A, la exhaustividad sube del 58\% en dev al 86\% en test. Con 19 relevantes de A en dev, la curva de A es frágil: su umbral acepta documentos a los que el agente mismo puso 3 (sección~\ref{sec:errores}).
+
+\begin{table}[t]
+  \caption{Calibración y escalamiento del agente en test, con la curva isotónica, los umbrales y los costos de dev ($c_{\mathrm{FN}} = 10$, $c_{\mathrm{FP}} = 3$, $c_{\mathrm{H}} = 1$), sin ponderar. Entre paréntesis, el valor en dev.}
+  \label{tab:escalamiento}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Medida & A & B \\
+    \midrule
+    Relevantes en test & 35 & 45 \\
+    ECE antes $\rightarrow$ después & 0,05 $\rightarrow$ 0,05 & 0,07 $\rightarrow$ 0,02 \\
+    $t_{\mathrm{bajo}}$ / $t_{\mathrm{alto}}$ & 0,10 / 0,80 & 0,04 / 0,83 \\
+    Aceptados / escalados / descartados & 28 / 26 / 366 & 29 / 43 / 348 \\
+    Escalados & 6\% (9\%) & 10\% (10\%) \\
+    Exhaustividad (aceptados y escalados) & 86\% (58\%) & 87\% (88\%) \\
+    Precisión de lo aceptado & 0,68 & 0,86 \\
+    FN / FP & 5 / 9 & 6 / 4 \\
+    Costo $C$ (por documento) & 103 (0,25) & 115 (0,27) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \caption{Sensibilidad de la política en dev al cociente $c_{\mathrm{FN}} / c_{\mathrm{H}}$ ($c_{\mathrm{FP}} = 3$, $c_{\mathrm{H}} = 1$): porcentaje escalado y exhaustividad.}
+  \label{tab:sensibilidad}
+  \footnotesize
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{Perfil A} & \multicolumn{2}{c}{Perfil B} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    $c_{\mathrm{FN}} / c_{\mathrm{H}}$ & Escalado & Exhaust. & Escalado & Exhaust. \\
+    \midrule
+    2 & 0\% & 26\% & 2\% & 59\% \\
+    5 & 9\% & 58\% & 10\% & 88\% \\
+    10 & 9\% & 58\% & 10\% & 88\% \\
+    20 & 51\% & 95\% & 10\% & 88\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La política es estable en B cuando $c_{\mathrm{FN}} / c_{\mathrm{H}}$ va de 5 a 20 (Tabla~\ref{tab:sensibilidad}). En A, llegar al 95\% de exhaustividad exige escalar la mitad de los documentos: la parte baja del orden del agente para A no distingue bien.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figuras/confiabilidad_test.png}
+  \caption{Confiabilidad del agente en test, por perfil, en 10 grupos de probabilidad. Naranja: $p$ antes de calibrar (ECE de 0,05 en A y 0,07 en B). Azul: después de la isotónica ajustada en dev (0,05 y 0,02). Gris: calibración perfecta. La leyenda original se quitó porque quedaba superpuesta.}
+  \Description{Dos paneles con la proporción real de relevantes contra la probabilidad del agente. La curva azul, después de calibrar, sigue la diagonal mejor que la naranja, sobre todo en el perfil B.}
+  \label{fig:confiabilidad}
+\end{figure*}
+
+\subsection{Robustez}
+\label{sec:resrobustez}
+
+La Tabla~\ref{tab:robustez} reúne las particiones de test que tienen al menos 5 relevantes en las dos partes, o el aviso solo en una. Lo más estable es la normativa en el tiempo: calibrando con normas hasta 2022 y evaluando con las de 2023 en adelante, el agente llega a F1 de 0,88 en A y 0,93 en B, por encima de SetFit y E3. Lo más frágil es el umbral. Calibrado solo con avisos de CISA, el umbral de A no deja pasar ningún relevante de las demás fuentes (F1 de 0), aunque el \aucpr{} en ellas es de 0,65; y en B, calibrar en español y evaluar en inglés falla (F1 de 0 y \aucpr{} de 0,14), con solo 6 relevantes en inglés. El corte temporal de CISA tiene 2 relevantes de A y 1 de B en la calibración, así que no lo interpretamos. En dev, las cinco formulaciones del prompt dan un \aucpr{} de 0,41 $\pm$ 0,05 en A y 0,78 $\pm$ 0,04 en B, y un F1 de 0,47 $\pm$ 0,02 y 0,64 $\pm$ 0,08. Ninguna paráfrasis supera a la original con McNemar $p < 0{,}05$.
+
+\begin{table*}[t]
+  \caption{Robustez en test, sin ponderar: isotónica y umbral de F1 máximo ajustados en una parte y evaluados en otra, sin reajustar. Rel.: relevantes en la parte de calibración / de evaluación. $\dagger$: menos de 5 relevantes en una parte.}
+  \label{tab:robustez}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+     & & & \multicolumn{2}{c}{Agente} & SetFit & E3 \\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-6}\cmidrule(lr){7-7}
+    Calibra en $\rightarrow$ evalúa en & Perfil & Rel. & F1 [IC 95\%] & \aucpr{} [IC 95\%] & F1 & F1 \\
+    \midrule
+    Normativa hasta 2022 $\rightarrow$ desde 2023 & A & 11 / 8 & 0,88 [0,62; 1,00] & 0,95 [0,79; 1,00] & 0,53 & 0,12 \\
+    Normativa hasta 2022 $\rightarrow$ desde 2023 & B & 15 / 22 & 0,93 [0,84; 1,00] & 0,93 [0,79; 1,00] & 0,67 & 0,82 \\
+    CREG $\rightarrow$ las demás fuentes & A & 12 / 23 & 0,60 [0,43; 0,74] & 0,59 [0,39; 0,79] & 0,46 & 0,21 \\
+    CREG $\rightarrow$ las demás fuentes & B & 12 / 33 & 0,72 [0,58; 0,83] & 0,83 [0,72; 0,92] & 0,70 & 0,67 \\
+    CNO $\rightarrow$ las demás fuentes & A & 7 / 28 & 0,66 [0,52; 0,77] & 0,63 [0,44; 0,82] & 0,32 & 0,06 \\
+    CNO $\rightarrow$ las demás fuentes & B & 25 / 20 & 0,42 [0,20; 0,62] & 0,50 [0,31; 0,72] & 0,39 & 0,31 \\
+    CISA $\rightarrow$ las demás fuentes & A & 9 / 26 & 0,00 [0,00; 0,00] & 0,65 [0,46; 0,85] & 0,49 & 0,17 \\
+    Español $\rightarrow$ inglés & A & 20 / 15 & 0,58 [0,40; 0,75] & 0,63 [0,38; 0,86] & 0,12 & 0,17 \\
+    Inglés $\rightarrow$ español & A & 15 / 20 & 0,46 [0,18; 0,67] & 0,85 [0,69; 0,95] & 0,50 & 0,23 \\
+    Español $\rightarrow$ inglés & B & 39 / 6 & 0,00 [0,00; 0,00] & 0,14 [0,05; 0,33] & 0,00 & 0,00 \\
+    Inglés $\rightarrow$ español & B & 6 / 39 & 0,80 [0,70; 0,87] & 0,88 [0,76; 0,97] & 0,30 & 0,40 \\
+    CISA hasta 2022 $\rightarrow$ desde 2023$^{\dagger}$ & A & 2 / 7 & 0,46 [0,00; 0,77] & 0,64 [0,25; 0,92] & 0,47 & 0,34 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{PI3: vigilancia continua}
+\label{sec:pi3}
+
+La Tabla~\ref{tab:nivel2} compara los dos recorridos en las 12 semanas simuladas, frente al pool de 230 documentos, que tiene 25 relevantes para A y 35 para B. Los dos revisores LLM del pool coinciden en el 100\% de los 27 documentos que calificaron los dos en A (sin relevantes en común, así que $\kappa$ no está definido) y en el 96\% en B ($\kappa$ = 0,78).
+
+Con el recorrido fijo, el agente encuentra el 64\% de los relevantes de A y el 74\% de los de B, con 20,56 y 12,65 páginas por hallazgo relevante. Cuando el agente elige las fuentes, A queda parecido (56\% y 20,07 páginas por hallazgo), pero B cae al 23\% (8 de 35) y cada hallazgo cuesta 37,75 páginas: en B el agente deja de revisar fuentes donde estaban la mayoría de los relevantes (Figura~\ref{fig:nivel2}). En concreto, 26 de los 35 relevantes de B en el pool son acuerdos del CNO; desde la segunda semana el agente sacó al CNO de su plan para B y no encontró ninguno, mientras que el recorrido fijo encontró 17. No ajustamos nada después de verlo.
+
+Cuando el agente notifica, casi siempre lo hace a la persona correcta: el responsable acierta en el 85\% (A) y el 100\% (B) de los casos con el recorrido del agente, y en el 71\% y el 93\% con el fijo, aunque son pocos casos. La precisión de lo notificado es baja: entre el 20\% y el 37\% de los correos es relevante según el pool. La carga promedio es de 3,42 a 6,08 alertas por semana, con un máximo de 14, y la demora media va de 3,70 a 4,10 días, contada hasta el domingo de la semana simulada. Las decisiones automáticas aciertan el 73--75\% en A y el 92--93\% en B.
+
+\begin{table*}[t]
+  \caption{Nivel 2: simulación de 12 semanas (6 de julio a 27 de septiembre de 2026), 40 páginas por perfil y semana. Proporciones con su conteo e IC 95\% de Wilson. La exhaustividad es frente a los relevantes del pool (25 para A y 35 para B); el pool lo calificaron dos revisores LLM, salvo 29 documentos con oro humano.}
+  \label{tab:nivel2}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{El agente elige las fuentes} & \multicolumn{2}{c}{Recorrido fijo (todas las fuentes)} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Medida & A & B & A & B \\
+    \midrule
+    Evaluados / notificados / páginas & 181 / 64 / 281 & 213 / 41 / 302 & 199 / 73 / 329 & 199 / 70 / 329 \\
+    Exhaustividad frente al pool & 56\% (14/25) [37; 73] & \textbf{23\%} (8/35) [12; 39] & 64\% (16/25) [45; 80] & 74\% (26/35) [58; 86] \\
+    Precisión de lo aceptado & 39\% (9/23) [22; 59] & 40\% (4/10) [17; 69] & 37\% (10/27) [22; 56] & 74\% (20/27) [55; 87] \\
+    Precisión de lo notificado & 22\% (14/64) [14; 33] & 20\% (8/41) [10; 34] & 22\% (16/73) [14; 33] & 37\% (26/70) [27; 49] \\
+    Páginas por hallazgo relevante & 20,07 & 37,75 & 20,56 & 12,65 \\
+    Alertas por semana, media (máximo) & 5,33 (13) & 3,42 (5) & 6,08 (14) & 5,83 (10) \\
+    Demora en días, media (mediana) & 3,70 (4) & 4,10 (4) & 3,74 (4) & 3,99 (4) \\
+    Escalamiento & 23\% (41/181) [17; 29] & 15\% (31/213) [10; 20] & 23\% (46/199) [18; 29] & 22\% (43/199) [16; 28] \\
+    Decisiones automáticas correctas & 75\% (55/73) [64; 84] & 93\% (76/82) [85; 97] & 73\% (59/81) [62; 81] & 92\% (78/85) [84; 96] \\
+    Proyecto correcto & 62\% (8/13) [36; 82] & 75\% (6/8) [41; 93] & 57\% (8/14) [33; 79] & 86\% (12/14) [60; 96] \\
+    Responsable correcto & 85\% (11/13) [58; 96] & 100\% (8/8) [68; 100] & 71\% (10/14) [45; 88] & 93\% (13/14) [69; 99] \\
+    Fragmentos literales & 86\% (408/475) [82; 89] & 88\% (487/551) [85; 91] & 86\% (453/526) [83; 89] & 87\% (450/515) [84; 90] \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figuras/nivel2_agente.png}
+  \caption{Nivel 2, recorrido en el que el agente elige las fuentes: exhaustividad acumulada frente al pool según las páginas visitadas (izquierda) y alertas por semana (derecha), por perfil.}
+  \Description{A la izquierda, dos curvas escalonadas de exhaustividad acumulada: la del perfil A llega a 0,56 y la del perfil B se queda en 0,23. A la derecha, las alertas por semana de cada perfil entre las semanas 28 y 39.}
+  \label{fig:nivel2}
+\end{figure*}
+
+\paragraph{Fidelidad.} La verificación literal encuentra en el documento entre el 86\% y el 88\% de los fragmentos que genera el agente; el resto se descarta antes de notificar. En la revisión de 100 decisiones (Tabla~\ref{tab:fidelidad}), los dos revisores coinciden en que la justificación es fiel en el 91\% ($\kappa$ = 0,86). Que los fragmentos sustenten la decisión lo dicen los dos en el 81\%, con poco acuerdo ($\kappa$ = 0,22): el segundo revisor fue más estricto con los fragmentos de trámite (un correo, un plazo, la vigencia) o genéricos. Las justificaciones no fieles atribuyen al documento cosas que vienen del perfil, como SCADA, IED o relés en avisos de CISA que no los nombran, o subastas en actos de la CREG que no las tienen. RAGAS separa en la dirección correcta: apoya el 85\% de las afirmaciones en las justificaciones fieles y el 52\% en las no fieles.
+
+\begin{table}[t]
+  \caption{Fidelidad de las justificaciones: 100 decisiones de la simulación, fuera de la muestra de 600 y del lote dirigido, revisadas por dos revisores LLM independientes; RAGAS como apoyo, con el LLM local.}
+  \label{tab:fidelidad}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{4.6cm}r@{}}
+    \toprule
+    Medida & Valor \\
+    \midrule
+    Fiel según los dos revisores & 91\% [84; 95] \\
+    \quad $\kappa$ entre revisores (acuerdo) & 0,86 (98\%) \\
+    \quad Revisor 1 / revisor 2 & 92\% / 92\% \\
+    Fragmentos que sustentan, según los dos & 81\% [72; 87] \\
+    \quad $\kappa$ entre revisores (acuerdo) & 0,22 (84\%) \\
+    \quad Revisor 1 / revisor 2 & 96\% / 82\% \\
+    \midrule
+    RAGAS: afirmaciones del documento apoyadas & 82\% \\
+    RAGAS: decisiones con todas apoyadas & 70\% \\
+    RAGAS en justificaciones fieles / no fieles & 85\% / 52\% \\
+    Afirmaciones sobre la empresa (no verificables) & 324 (3,2 por decisión) \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,19 @@
+# Entorno conda del proyecto. En el PC donde se corrió todo se llama NLP.
+#
+#   conda env create -f environment.yml
+#   conda activate NLP
+#
+# Los paquetes de Python salen de requirements.txt, con las mismas versiones. torch va con CUDA 13.0 (2.14.0+cu130), del
+# índice de PyTorch. Sin GPU NVIDIA, borre las dos líneas de torch de abajo: pip instalará torch 2.14.0 de PyPI, que en
+# Windows es la versión para CPU.
+# Python 3.11.15 salió del canal defaults de Anaconda. Con conda-forge (Miniforge) sirve "python=3.11".
+name: NLP
+channels:
+  - defaults
+dependencies:
+  - python=3.11.15
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu130
+      - torch==2.14.0+cu130
+      - -r requirements.txt

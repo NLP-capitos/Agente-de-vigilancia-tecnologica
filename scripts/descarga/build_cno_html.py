@@ -1,12 +1,11 @@
-"""
-build_cno_html.py — Corpus CNO a partir de las páginas HTML ya descargadas (sin nuevas peticiones).
+"""build_cno_html.py — Corpus CNO a partir de las páginas HTML ya descargadas (sin nuevas peticiones).
 
 Los PDF de los acuerdos están en cnostatic.s3.amazonaws.com, cuyo robots.txt prohíbe todo
 (Disallow: /*), así que no se descargan. En su lugar se usa el texto de las páginas
 www.cno.org.co/content/... (acuerdos, cartas a CREG/MinEnergía/UPME, etc.) que ya están en
 data/raw/cno/ con su SHA-256 en manifest.csv.
 
-Uso (desde la carpeta del proyecto):  python scripts_descarga/build_cno_html.py
+Uso (desde la carpeta del proyecto):  python scripts/descarga/build_cno_html.py
 Salida: data/cno.csv  (mismas columnas que data/creg_cno.csv)
 """
 import csv

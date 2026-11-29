@@ -1,5 +1,4 @@
-"""
-fetch_revistas.py — Metadatos y resúmenes de revistas colombianas de ingeniería (fuente (c)).
+"""fetch_revistas.py — Metadatos y resúmenes de revistas colombianas de ingeniería (fuente (c)).
 
 =============================================================================
 FUENTES (protocolo OAI-PMH 2.0 de Open Journal Systems; solo metadatos y resúmenes)
@@ -65,10 +64,28 @@ rows = []
 
 
 def vals(md, tag):
+    """Textos no vacíos de un campo Dublin Core (dc:<tag>) del registro.
+
+    Args:
+        md: el elemento oai_dc:dc del registro.
+        tag: el campo, p. ej. "creator", "subject" o "rights".
+
+    Returns:
+        list[str]: los textos sin espacios a los lados, en su orden.
+    """
     return [(e.text or "").strip() for e in md.findall(f"dc:{tag}", NS) if (e.text or "").strip()]
 
 
 def by_lang(md, tag):
+    """Valores de un campo Dublin Core por idioma (xml:lang); de cada idioma queda el primero.
+
+    Args:
+        md: el elemento oai_dc:dc del registro.
+        tag: el campo, p. ej. "title" o "description".
+
+    Returns:
+        dict: idioma de dos letras ("xx" si no trae) -> texto con un solo espacio entre palabras.
+    """
     out = {}
     for e in md.findall(f"dc:{tag}", NS):
         t = " ".join((e.text or "").split())

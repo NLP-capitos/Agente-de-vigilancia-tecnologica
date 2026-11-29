@@ -7,9 +7,67 @@ version: v3
 #              En el piloto el perfil sesgó el equipo: todo aviso era "redes" para A y "generación" para B.
 # v3 (20 oct): paso 1, ficha del documento sin perfil (alcance, equipo, áreas, tipo); paso 2, nota por perfil con
 #              la ficha como dato. Las áreas no dependen del perfil, como en la guía.
+# v3 en el piloto: 1 relevante frente a 4 humanos (κ 0,37). Fallas: la ficha decía "norma_general" a casi todo y
+#              el modelo elegía destinatario "ninguno" antes de razonar (pruebas de plantas eólicas con 2 para B).
+# v4 (20 oct): alcance y equipo deducidos de la fuente cuando se puede (ficha_por_fuente) y razón antes del
+#              destinatario y la nota (razon_primero).
+# Elegida por ahora (20 oct): v3. En los 60 del piloto, AUC-PR v3 = 0,63 (A) y 0,70 (B); v4 = 0,29 y 0,27.
+#              La elección definitiva se hace en dev.
+# v5 (23 oct): análisis de errores en dev (140 docs, etiquetas de Santiago): B perdía 16 de 17 relevantes porque el
+#              modelo descartaba lo que "no nombra su proyecto" (acuerdos del CNO para plantas eólicas y solares,
+#              subastas y cargo por confiabilidad); A sobrevaloraba equipos genéricos (LOGO!, Advantech). Se agregan
+#              reglas de aplicabilidad general (de la guía v2) y ejemplos de equipos genéricos en la ficha.
+#              Desde v5 las reglas comunes cambian: v3 ya no se reproduce exacta.
+# Revisión de v5 (23 oct): sus cuatro reglas nuevas son generales y salen de la guía, pero (1) chocan con
+#              "destinatario = ninguno → máximo 3", porque el destinatario se elige antes de razonar: en las primeras
+#              38 evaluaciones de dev fue "ninguno" en todas, también en la subasta (B) y el reporte de pérdidas (A),
+#              y dos veces con nota 4 (incoherente); (2) les falta la excepción de los actos particulares (los
+#              resultados de pruebas de una planta o el costo anual de un operador de red caben en "pruebas de plantas"
+#              y "activos de distribución"); (3) los ejemplos de automatización genérica (LOGO!, Advantech, ABB
+#              Edgenius…) son los productos de las falsas alarmas de dev: sobreajuste. No se tocan porque v5 corre con
+#              este archivo; se corrigen en v6.
+# v6 (23 oct): ver `versiones`, al final. Análisis de los errores de v3 en dev (140 docs; perdió 9 de 13 relevantes
+#              de A y 16 de 17 de B, y dio 4 falsas alarmas en A). Causas generales:
+#              a) Campo "destinatario" antes de razonar: "ninguno" en 132/140 (A) y 139/140 (B), incluidos 25 de 30
+#                 relevantes; con "ninguno → máximo 3" la nota quedaba en 2. En 15 de los 25 relevantes perdidos la
+#                 razón dice "no afecta directamente a los proyectos": el modelo usa el criterio del 5 para negar el 4.
+#              b) La ficha elegía casi siempre la primera opción de cada lista: alcance "norma_general" en 72 de 101
+#                 avisos y artículos, equipo "redes_electricas" en 19 de 30 avisos (hasta en un glucómetro) y equipo
+#                 en 40 de 110 documentos que no son avisos. Las 4 falsas alarmas de A salen de ahí: el paso 2 toma
+#                 la ficha "como cierta".
+#              c) Con la razón primero (v4, piloto) el modelo se fue al otro extremo: relacionaba por códigos de área
+#                 (T6 = P para B → toda resolución; T4 → todo aviso) y daba 4 a pruebas de plantas para A.
+#              d) Ningún acuerdo del CNO trae "ACUERDA": en los 170 de 281 con más de 1.500 palabras solo se leían
+#                 considerandos; lo que aprueban y a quién aplica está al final.
+#              Cambios, todos tomados de la guía v2 y sin nombres de documentos de dev:
+#              1. Ficha (ficha_negocio): primero "de_que_trata" (texto libre) y luego las listas; alcance y equipo
+#                 por la fuente, como v4; campo nuevo "negocio" (de qué negocio o tecnología es el documento);
+#                 pistas de acto particular con las frases de la regla 4; equipos definidos por función, sin
+#                 productos de dev.
+#              2. Aplicabilidad: el código traduce la ficha a lo que significa para cada perfil (A = redes sin
+#                 plantas; B = plantas solares y eólicas con baterías, sin redes; tabla de avisos de la regla 6;
+#                 actos particulares; investigación) y la pone justo antes de la respuesta.
+#              3. Paso 2: razón primero, anclada en la aplicabilidad, y después destinatario y nota; escala sin
+#                 "directamente" y con el criterio del 4 en positivo; reglas de v5 con la excepción de los actos
+#                 particulares.
+#              4. Lectura (recorte_final): acuerdos del CNO sin "ACUERDA" = encabezado + últimas 1.200 palabras.
+# v7 y v8 (23 oct): cambios de v6 de a uno sobre v3; ablaciones del PLAN (24 oct); v9 (24 oct): v3 + ejemplos por
+#              perfil (few-shot) de la muestra extra; v3_qwen3 (24 oct): v3 con Qwen3-8B; v9_qwen3 (25 oct): v9 con
+#              Qwen3-8B y con la extra + los lotes nivelados de entrenamiento como banco; v10_qwen3 (3 nov):
+#              v3_qwen3 + ficha con ámbito y carácter, guía por perfil y desempate sí/no; v3_qwen3_sin_perfil,
+#              v3_qwen3_titulo_resumen, v3_qwen3_sin_attack y las paráfrasis v3_qwen3_p1 a p4 (4 nov); v3_qwen3_razona
+#              (18 nov): v3_qwen3 con el pensamiento de Qwen3 encendido antes de la nota (descartada por costo, sin
+#              correr en dev180). Todo en `versiones`, al final.
 campos_previos: false
 ficha_previa: true
+ficha_por_fuente: false
+razon_primero: false
+# Otras versiones: `versiones`, al final del archivo (sus claves reemplazan las de arriba).
+
 servidor: http://127.0.0.1:8080/v1/chat/completions
+# Modelo del servidor (clave de `modelos` en config/llm.yaml). El agente verifica, antes de la primera llamada, que el
+# servidor sirva este modelo; si sirve otro, no corre. Todas las versiones hasta v9 son de Qwen2.5-7B.
+modelo: qwen2.5-7b
 temperatura: 0
 max_tokens: 700
 
@@ -79,3 +137,590 @@ ficha:
     T5 operación y mantenimiento eléctricos: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o IA aplicada a la operación. Todo acuerdo del CNO lleva T5.
     T6 regulación (CREG, MinEnergía, UPME), tarifas, remuneración, cargos, mercado mayorista. Toda resolución o circular de la CREG lleva T6; los acuerdos del CNO no.
     Ninguna: documentos de otros sectores.
+
+# ---------- Versiones ----------
+# Cómo correr otra versión: python -m vigilancia.agente --version v3 (estas claves reemplazan las de arriba).
+# Lo de arriba es v3 (escala, reglas y ficha del commit a740cba). v5 y v6 cambian reglas y ficha aquí abajo.
+# v1 y v2 se corrieron con una versión anterior de las reglas (ver historial de git); no se reproducen exactas.
+versiones:
+  v3: {}
+  v4: {ficha_por_fuente: true, razon_primero: true}
+  # v5 = v3 + cuatro reglas de aplicabilidad general y ejemplos de equipos genéricos en la ficha (corrida parcial)
+  v5:
+    reglas: |
+      - Si el documento solo trata áreas marcadas "–" para la empresa, la relevancia es como máximo 2.
+      - Un 5 exige un área P o un proyecto; si solo toca áreas S, como máximo 4.
+      - Actos que solo afectan a otra empresa (resolver su recurso de reposición, aprobar sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta específica): 2 si son del negocio de la empresa, 1 si no. Si fijan un criterio general para todos, se califican como norma general.
+      - Normativa solo de gas natural, GLP o combustibles líquidos: 1.
+      - Avisos de vulnerabilidades: depende del tipo de equipo. Equipos de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías) importan a quien los opera; automatización industrial genérica (PLC, HMI, switches industriales) es 3; software de oficina o de diseño es 2; equipos de otros sectores (médicos, edificios, vehículos) son 1. Un equipo residencial baja un nivel.
+      - Investigación: 4 si es aplicable a los activos o proyectos de la empresa; 3 si es teórica, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 si es de una tecnología que la empresa no tiene; casi nunca 5.
+      - Pruebas, parámetros y procedimientos de plantas de generación son del negocio de quien genera; para una empresa sin plantas son 2. Si son de térmicas o hidroeléctricas, también son 2 para quien solo tiene plantas solares y eólicas.
+      - Si no hay a quién enviárselo dentro de la empresa ("destinatario" = ninguno), la relevancia es como máximo 3.
+      - No hace falta que el documento nombre a la empresa ni a su proyecto: basta con que la empresa esté entre los agentes a los que aplica (generadores, plantas eólicas o solares, transmisores, operadores de red).
+      - Procedimientos, requisitos, pruebas, protecciones o parámetros del CNO para plantas eólicas o solares fotovoltaicas aplican a toda empresa que tenga esas plantas: 4 o 5 para ella.
+      - Subastas, cargo por confiabilidad, obligaciones de energía firme, despacho y contratos de largo plazo de energía afectan los ingresos de todo generador: 4 o 5 para un generador; 2 para una empresa sin plantas.
+      - Procedimientos del CNO o normas de la CREG sobre activos de transmisión o distribución, calidad del servicio, pérdidas o medición aplican a todo transmisor u operador de red: 4 o 5 para él.
+      - Califica el documento como si acabara de publicarse.
+    ficha:
+      sistema: >-
+        Eres un analista del sector eléctrico colombiano. Clasificas documentos externos (normativa, artículos y avisos de
+        ciberseguridad) de forma objetiva. Respondes solo con el JSON pedido.
+      alcance: |
+        norma_general: norma, procedimiento o criterio que aplica a todos los agentes de un tipo (generadores, transmisores, distribuidores).
+        acto_particular_de_otra_empresa: acto dirigido a una empresa o planta específica: resuelve su recurso de reposición, aprueba sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta, amplía un plazo a una central.
+        aviso_de_vulnerabilidad: aviso de seguridad sobre un producto.
+        investigacion: artículo científico o técnico.
+        otro: cualquier otra cosa.
+      equipo: |
+        redes_electricas: equipos propios de subestaciones y redes eléctricas: relés de protección e IED (p. ej. SIPROTEC, Relion, SEL, Multilin), RTU y gateways de subestación (p. ej. SICAM, RTU500), SCADA, EMS o DMS de empresas eléctricas (p. ej. MicroSCADA, Spectrum Power), medidores de energía.
+        generacion_renovable: inversores solares, controladores de parque, turbinas eólicas, sistemas de baterías (BMS) y plataformas de monitoreo de plantas solares.
+        automatizacion_generica: equipos de automatización usados en cualquier industria: PLC, HMI, software de programación de PLC, DCS de procesos, switches, routers o firewalls industriales, servidores OPC, gateways de instrumentación, equipos de borde o IoT industrial (p. ej. Siemens LOGO! y SIMATIC, Rockwell, Schneider Modicon, Omron, Mitsubishi, Advantech, ABB Edgenius).
+        software_oficina_o_diseno: software de diseño, ingeniería, planeación, gestión de activos o de oficina.
+        otro_sector: equipos médicos, de agua, de edificios (climatización, control de acceso), de vehículos o de estaciones de combustible, y TI general.
+        no_aplica: el documento no es un aviso de vulnerabilidad.
+      areas: |
+        T1 producir electricidad: plantas (solar, eólica, hidráulica, térmica), FNCER, subastas de generación, cargo por confiabilidad.
+        T2 subestaciones, líneas, redes de transmisión o distribución, conexión a la red, calidad del servicio, pérdidas, medición.
+        T3 almacenamiento estacionario: baterías conectadas a la red o a una planta (no baterías de vehículos ni materiales de baterías).
+        T4 ciberseguridad de sistemas de control: vulnerabilidades, ataques, incidentes. Todo aviso de vulnerabilidad lleva T4.
+        T5 operación y mantenimiento eléctricos: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o IA aplicada a la operación. Todo acuerdo del CNO lleva T5.
+        T6 regulación (CREG, MinEnergía, UPME), tarifas, remuneración, cargos, mercado mayorista. Toda resolución o circular de la CREG lleva T6; los acuerdos del CNO no.
+        Ninguna: documentos de otros sectores.
+  # v6: python -m vigilancia.agente --particion dev --version v6. Qué cambia y por qué: comentarios al inicio.
+  v6:
+    ficha_por_fuente: true     # alcance y equipo por la fuente (v4)
+    razon_primero: true        # razón antes del destinatario y la nota (v4), ahora anclada en la aplicabilidad
+    ficha_negocio: true        # ficha con "de_que_trata" primero, "negocio" y pistas de acto particular
+    recorte_final: true        # acuerdos del CNO sin "ACUERDA": encabezado + final
+    escala: |
+      5 = Muy relevante: toca uno de sus proyectos o un área prioritaria (P) y la empresa tiene que hacer algo (cumplir una norma, parchar un equipo que usa, presentarse a una subasta).
+      4 = Relevante: el documento aplica a empresas como esta o a equipos que puede usar, y se le puede reenviar a una persona concreta de la empresa (responsable de un proyecto, de regulación, de ciberseguridad o de operación) a quien le sirve para su trabajo, aunque no tenga que actuar ya.
+      3 = Posiblemente relevante: es del tema de la empresa, pero no está claro a quién enviárselo o no le cambiaría nada (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+      2 = Marginal: es del sector eléctrico o de energía, pero no le sirve a esta empresa (es del negocio de otro tipo de empresa, es un acto de otra empresa o es una tecnología que no usa).
+      1 = No relevante: otro sector (salud, agua, construcción, minería, gas) o un tema sin relación con la electricidad.
+    reglas: |
+      - La sección "Aplicabilidad para esta empresa" dice qué significan estas reglas para este documento: respétala.
+      - No hace falta que el documento nombre a la empresa ni a sus proyectos: una norma, procedimiento o convocatoria general de su negocio le aplica (4; 5 si además toca un proyecto o un área P y la empresa tiene que hacer algo).
+      - Si el documento solo es del negocio de otro tipo de empresa o de una tecnología que la empresa no tiene, la relevancia es como máximo 2. Si trata varios negocios, califícalo por la parte que es del negocio de la empresa.
+      - Un 5 exige un área P o un proyecto; si solo toca áreas S, como máximo 4.
+      - Actos particulares de otra empresa o planta (resolver su recurso de reposición o su solicitud, aprobar sus cargos, su base de activos o su costo anual, aprobar los resultados de las pruebas de una planta, ampliar un plazo a una central, responder a la comunicación de una empresa): 2 si son del negocio de la empresa, 1 si no. Si fijan un criterio general para todos, se califican como norma general.
+      - Normativa solo de gas natural, GLP o combustibles líquidos: 1.
+      - Avisos de vulnerabilidades: la nota depende del tipo de equipo, no del fabricante (supón que la empresa puede tener equipos de cualquier fabricante grande). Un equipo residencial o doméstico baja un nivel; uno genérico sube a 4 solo si el aviso dice expresamente que se usa en subestaciones o plantas eléctricas.
+      - Investigación: 4 si es aplicable ya a los activos o proyectos de la empresa; 3 si es teórica, de laboratorio, a escala pequeña (residencial, microrredes, menos de 1 MW) o de un contexto muy distinto; 2 si es de una tecnología que la empresa no tiene; casi nunca 5.
+      - Pruebas, parámetros y procedimientos de plantas son del negocio de quien genera; si son de térmicas o hidroeléctricas, son 2 también para quien solo tiene plantas solares y eólicas.
+      - Tener a quién enviarlo no basta para el 4: el documento tiene que servirle según estas reglas. Si no hay a quién enviárselo ("destinatario" = ninguno), la relevancia es como máximo 3.
+      - Califica el documento como si acabara de publicarse.
+    ficha:
+      sistema: >-
+        Eres un analista técnico. Clasificas documentos externos (normativa, artículos y avisos de ciberseguridad) de
+        forma objetiva, por lo que dicen; no supongas que todo es del sector eléctrico. Respondes solo con el JSON pedido.
+      de_que_trata:   # texto libre que se escribe antes de las listas, según la fuente
+        normativa: >-
+          En una frase: qué ordena, aprueba, convoca o informa el documento y a quién se dirige (a todos los agentes
+          de un tipo, o a una empresa o planta con nombre propio).
+        aviso: >-
+          En una frase: qué es el producto afectado (tipo de equipo o software y para qué sirve) y en qué industrias se
+          usa. Clasifícalo por lo que es, no por la marca: los grandes fabricantes (Siemens, ABB, Schneider Electric,
+          Hitachi Energy, GE, Mitsubishi Electric) venden tanto equipos de redes eléctricas como de automatización para
+          cualquier industria.
+        investigacion: >-
+          En una frase: qué estudia el artículo, a qué activo o tecnología se aplica y a qué escala (laboratorio,
+          vivienda o microrred, planta, red).
+      alcance: |
+        norma_general: norma, procedimiento, criterio, convocatoria o estudio que aplica a todos los agentes de un tipo (generadores, plantas eólicas o solares, transmisores, operadores de red, comercializadores).
+        acto_particular_de_otra_empresa: acto dirigido a una empresa o planta con nombre propio: resuelve su recurso de reposición o su solicitud, aprueba sus cargos, su base de activos o su costo anual, aprueba los resultados de las pruebas de una planta, le amplía un plazo a una central o responde a la comunicación de una empresa. Si fija un criterio general para todos, es norma_general.
+      pistas_acto_particular:   # frases de la regla 4 de la guía; se buscan en el título de la normativa
+        - 'recurso de reposici[oó]n'
+        - 'resuelve la solicitud'
+        - 'solicitud presentada por'
+        - 'mercado de comercializaci[oó]n atendido por'
+        - 'costo anual por (el )?uso de los activos'
+        - 'base de activos'
+        - 'resultados de (las )?pruebas'
+        - '\bde la (planta|central)\b'
+        - 'plazo.{0,150}\b(central|planta)\b'
+        - '\bradicado\b'
+      equipo: |
+        redes_electricas: hecho para subestaciones, líneas, centros de control o medición de empresas eléctricas: relés de protección e IED (p. ej. SIPROTEC, Relion, SEL, Multilin), RTU y gateways de subestación o IEC 61850 (p. ej. SICAM, RTU500), SCADA, EMS o DMS de empresas eléctricas, medidores de energía y medición inteligente (AMI).
+        generacion_renovable: hecho para plantas solares, eólicas o de baterías: inversores solares, controladores de parque, turbinas eólicas, sistemas de gestión de baterías (BMS) y plataformas de monitoreo de plantas solares.
+        automatizacion_generica: se vende para cualquier industria (fábricas, edificios, agua, petróleo), aunque también lo use una empresa eléctrica: PLC, HMI y paneles de operador, software de programación de PLC o HMI, DCS de procesos, switches, routers, firewalls o gateways industriales, servidores OPC, equipos de borde, IoT o acceso remoto industrial.
+        software_oficina_o_diseno: software de diseño, ingeniería, simulación, planeación, gestión de activos o documental, o de oficina.
+        otro_sector: equipos médicos, de agua, de edificios (climatización, control de acceso, cámaras), de vehículos o de estaciones de combustible, y TI general.
+      negocio:   # opciones del campo "negocio" (uno a tres); su significado para cada perfil está en `aplicabilidad`
+        plantas_solares_o_eolicas: plantas solares fotovoltaicas o eólicas (sus inversores, turbinas, controles, parámetros, pruebas, conexión o pronóstico).
+        almacenamiento_baterias: almacenamiento estacionario con baterías conectado a la red o a una planta (no baterías de vehículos o aparatos, ni minería o materiales de baterías).
+        generacion_en_general: lo que aplica a todos los generadores sin importar la tecnología, como requisitos de conexión, parámetros, pruebas o protecciones de plantas; despacho, bolsa y mercado mayorista; subastas, cargo por confiabilidad, energía firme y contratos de largo plazo.
+        otras_tecnologias: solo plantas térmicas, hidráulicas, de cogeneración, nucleares, de biomasa o geotérmicas; hidrógeno, biocombustibles o vehículos eléctricos.
+        redes: redes eléctricas de transmisión o distribución, como subestaciones, líneas, protecciones de la red, pérdidas, calidad del servicio, medidores y medición, expansión de la red, remuneración y cargos por uso de la red.
+        comercializacion_y_usuarios: venta de electricidad a usuarios finales, como tarifas, subsidios, comercializadores y derechos de los usuarios.
+        todos_los_agentes: obligaciones iguales para generadores, transmisores y distribuidores a la vez, como ciberseguridad o reporte de eventos o de información.
+        gas_o_combustibles: gas natural, GLP o combustibles líquidos.
+        ninguno: no trata de electricidad (otro sector u otro tema).
+      areas: |
+        T1 producir electricidad: plantas (solar, eólica, hidráulica, térmica), FNCER, subastas de generación, cargo por confiabilidad.
+        T2 subestaciones, líneas, redes de transmisión o distribución, conexión a la red, calidad del servicio, pérdidas, medición.
+        T3 almacenamiento estacionario: baterías conectadas a la red o a una planta (no baterías de vehículos ni materiales de baterías).
+        T4 ciberseguridad de sistemas de control: vulnerabilidades, ataques, incidentes. Todo aviso de vulnerabilidad lleva T4.
+        T5 operación y mantenimiento eléctricos: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o IA aplicada a la operación. Todo acuerdo del CNO lleva T5.
+        T6 regulación (CREG, MinEnergía, UPME), tarifas, remuneración, cargos, mercado mayorista. Toda resolución o circular de la CREG lleva T6; los acuerdos del CNO no.
+        Ninguna: documentos de otros sectores.
+    # Paso 2: qué significa la ficha para cada perfil. Traduce la descripción de los perfiles (A = redes, sin plantas;
+    # B = parque solar con baterías y proyecto eólico, sin redes) y las reglas 2, 4, 6, 7 y 11 de la guía v2.
+    # `propio`: el negocio es de la empresa (decide el 2 o el 1 de los actos particulares y si aplica `norma_general`).
+    # Si se agrega un perfil, hay que escribir su tabla.
+    aplicabilidad:
+      negocios:
+        A:
+          plantas_solares_o_eolicas: {propio: false, texto: "es del negocio de los generadores y la empresa no tiene plantas: máximo 2."}
+          almacenamiento_baterias: {propio: false, texto: "le interesa solo como activo de su red (alivio de congestión, soporte de tensión, calidad del servicio; área S). Si son las baterías de una planta de generación, 2."}
+          generacion_en_general: {propio: false, texto: "es del negocio de los generadores y la empresa no tiene plantas: máximo 2."}
+          otras_tecnologias: {propio: false, texto: "tecnología que la empresa no tiene: máximo 2."}
+          redes: {propio: true, texto: "es su negocio: la empresa transmite y distribuye electricidad (áreas P)."}
+          comercializacion_y_usuarios: {propio: false, texto: "no es transmisión ni distribución; solo le sirve si cambia lo que la empresa cobra por el uso de su red: 2 o 3."}
+          todos_los_agentes: {propio: true, texto: "le aplica: la empresa es un agente del sistema."}
+          gas_o_combustibles: {propio: false, texto: "solo gas o combustibles: 1."}
+          ninguno: {propio: false, texto: "no trata de electricidad: 1."}
+        B:
+          plantas_solares_o_eolicas: {propio: true, texto: "es su negocio: la empresa tiene un parque solar con baterías y un proyecto eólico (áreas P)."}
+          almacenamiento_baterias: {propio: true, texto: "es su negocio: su parque solar tiene baterías (área P)."}
+          generacion_en_general: {propio: true, texto: "le aplica: la empresa es un generador (áreas P)."}
+          otras_tecnologias: {propio: false, texto: "tecnología que la empresa no tiene (solo tiene plantas solares, eólicas y baterías): máximo 2."}
+          redes: {propio: false, texto: "solo le interesa si afecta la conexión de sus plantas a la red (capacidad de transporte, restricciones, congestión; área S). Si es de la operación, las pérdidas, la calidad o la remuneración de las redes, es del negocio de otro tipo de empresa: 2."}
+          comercializacion_y_usuarios: {propio: false, texto: "no es su negocio: la empresa genera y no vende electricidad a usuarios finales: 2."}
+          todos_los_agentes: {propio: true, texto: "le aplica: la empresa es un agente del sistema."}
+          gas_o_combustibles: {propio: false, texto: "solo gas o combustibles: 1."}
+          ninguno: {propio: false, texto: "no trata de electricidad: 1."}
+      avisos:   # tabla de la regla 6 de la guía, por el equipo de la ficha
+        A:
+          redes_electricas: "Aviso de un equipo de redes eléctricas, que la empresa puede usar: 4 o 5 (5 si es de subestación o de medición, proyectos A1 y A2)."
+          generacion_renovable: "Aviso de un equipo de generación renovable; la empresa no tiene plantas: 2."
+          automatizacion_generica: "Aviso de automatización industrial genérica: 3. Sube a 4 solo si el aviso dice expresamente que se usa en subestaciones o plantas eléctricas."
+          software_oficina_o_diseno: "Aviso de software de diseño o de oficina técnica: 2."
+          otro_sector: "Aviso de un equipo de otro sector: 1."
+        B:
+          redes_electricas: "Aviso de un equipo de redes eléctricas; la empresa no tiene redes: 3."
+          generacion_renovable: "Aviso de un equipo de generación renovable, que la empresa puede usar en sus plantas: 4 o 5 (5 si es de escala de parque)."
+          automatizacion_generica: "Aviso de automatización industrial genérica: 3. Sube a 4 solo si el aviso dice expresamente que se usa en subestaciones o plantas eléctricas."
+          software_oficina_o_diseno: "Aviso de software de diseño o de oficina técnica: 2."
+          otro_sector: "Aviso de un equipo de otro sector: 1."
+        comun: "Supón que la empresa puede tener equipos de cualquier fabricante grande. Si el equipo es residencial o doméstico, baja un nivel."
+        sin_clasificar: "Aviso de vulnerabilidad: la nota depende del tipo de equipo (reglas de avisos)."
+      acto_particular:
+        propio: "Es un acto particular de otra empresa o planta (no fija reglas para todos) y es del negocio de la empresa: 2."
+        ajeno: "Es un acto particular de otra empresa o planta (no fija reglas para todos) y no es del negocio de la empresa: 1."
+      norma_general: "Es una norma, procedimiento o convocatoria general: le aplica aunque no nombre a la empresa ni a sus proyectos. Si es de su negocio: 4, y 5 si toca un proyecto o un área P y la empresa tiene que hacer algo."
+      investigacion: "Es investigación: 4 solo si se puede aplicar ya a los activos o proyectos de la empresa; 3 si es de su tema pero teórica, de laboratorio, de escala pequeña (vivienda, microrred, menos de 1 MW) o de un contexto muy distinto; 2 si no es de su negocio; casi nunca 5."
+      mixto: "El documento trata varios negocios: califícalo por la parte que es del negocio de la empresa."
+  # Ablación aditiva sobre v3 (23 oct): los cambios de v6 de a uno, conservando el formato de salida de v3
+  # (destinatario, razón y nota), que da probabilidades repartidas y ordena mejor que v6. Con --reusar, las
+  # evaluaciones cuyo prompt queda idéntico se copian de la versión anterior en vez de volver a llamar al modelo.
+  # v7 = v3 + lectura del final de los acuerdos del CNO (cambio 4 de v6). Solo cambia el texto de los acuerdos del
+  #      CNO de más de 1.500 palabras (9 de los 180 de dev):
+  #      python -m vigilancia.agente --particion dev --version v7 --reusar v3
+  v7:
+    recorte_final: true
+  # v8 = v7 + escala de v6 (parte del cambio 3 de v6): el 4 se define en positivo ("aplica a empresas como esta") y
+  #      el 5 ya no dice "directamente". En v3, 15 de los 25 relevantes perdidos decían "no afecta directamente a los
+  #      proyectos": el modelo usaba el criterio del 5 para negar el 4. Las reglas y el orden de los campos son los de
+  #      v3. Solo cambia el paso 2; las fichas son las de v7:
+  #      python -m vigilancia.agente --ids predicciones/ids_dev140.txt --version v8 --reusar v7
+  v8:
+    recorte_final: true
+    escala: |
+      5 = Muy relevante: toca uno de sus proyectos o un área prioritaria (P) y la empresa tiene que hacer algo (cumplir una norma, parchar un equipo que usa, presentarse a una subasta).
+      4 = Relevante: el documento aplica a empresas como esta o a equipos que puede usar, y se le puede reenviar a una persona concreta de la empresa (responsable de un proyecto, de regulación, de ciberseguridad o de operación) a quien le sirve para su trabajo, aunque no tenga que actuar ya.
+      3 = Posiblemente relevante: es del tema de la empresa, pero no está claro a quién enviárselo o no le cambiaría nada (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+      2 = Marginal: es del sector eléctrico o de energía, pero no le sirve a esta empresa (es del negocio de otro tipo de empresa, es un acto de otra empresa o es una tecnología que no usa).
+      1 = No relevante: otro sector (salud, agua, construcción, minería, gas) o un tema sin relación con la electricidad.
+  # ---------- Ablaciones del PLAN sobre v3 (24 oct; se corren en dev con predicciones/ids_dev140.txt) ----------
+  # Cada una cambia una sola cosa de v3. Con --reusar v3 se copia de v3 todo lo que quedaría idéntico (fichas y,
+  # en v3_titulo_resumen, las evaluaciones de documentos cuyo texto ya es el resumen). Script de todas: ver bitácora.
+  # Sin perfil: el paso 2 ve "empresa del sector eléctrico colombiano" (sin negocio, prioridades ni proyectos) en vez
+  #      del perfil A o B; escala, reglas y ficha (paso 1) son las de v3. Como el prompt es el mismo para A y B, se
+  #      evalúa una vez por documento y se copia al otro perfil: el puntaje no cambia entre perfiles (control de PI2).
+  #      Sin proyectos, la respuesta no tiene el campo "proyectos" y el destinatario no puede ser un proyecto.
+  #      python -m vigilancia.agente --ids predicciones/ids_dev140.txt --version v3_sin_perfil --reusar v3
+  v3_sin_perfil: &v3_sin_perfil
+    sin_perfil: true
+    perfil_generico: |
+      Empresa del sector eléctrico colombiano. No se sabe a qué parte del negocio se dedica (generación, transmisión, distribución o comercialización) ni qué activos o proyectos tiene.
+
+      Áreas del sector (no se sabe cuáles le interesan más a la empresa):
+      - T1 Generación y renovables: plantas (solar, eólica, hidráulica, térmica), FNCER, subastas de generación, cargo por confiabilidad.
+      - T2 Transmisión, distribución y redes: subestaciones, líneas, redes, conexión a la red, calidad del servicio, pérdidas, medición.
+      - T3 Almacenamiento: baterías conectadas a la red o a una planta.
+      - T4 Ciberseguridad de tecnología operacional (OT) e ICS: vulnerabilidades, ataques e incidentes en sistemas de control.
+      - T5 Operación, digitalización y mantenimiento: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o inteligencia artificial aplicada a la operación.
+      - T6 Regulación y mercado (CREG, MinEnergía, UPME): tarifas, remuneración, cargos, mercado mayorista.
+  # Solo título y resumen: los dos pasos leen el título y el resumen (abstract en investigación, epígrafe "Por la
+  #      cual…" en normativa, frase de riesgo en CISA) en vez del documento; sin resumen, las primeras 150 palabras.
+  #      En arXiv, OpenAlex y revistas el texto del corpus ya es el resumen: esas evaluaciones se copian de v3.
+  #      python -m vigilancia.agente --ids predicciones/ids_dev140.txt --version v3_titulo_resumen --reusar v3
+  v3_titulo_resumen: &v3_titulo_resumen
+    solo_resumen: true
+    palabras_resumen: 150
+  # Sin ATT&CK: el agente con herramientas (vigilancia.react) sin la acción consultar_attack. Solo para react.py:
+  #      python -m vigilancia.react --ids predicciones/ids_dev140.txt --version v3_sin_attack --reusar v3
+  #      ("Sin ReAct" es v3 sin herramientas: python -m vigilancia.react --ids … --version v3 --reusar v3 frente a e4_v3.)
+  v3_sin_attack: &v3_sin_attack
+    sin_attack: true
+  # ---------- v9 = v3 + ejemplos por perfil (few-shot, 24 oct) ----------
+  # En el paso 2, entre los tipos de hallazgo y la ficha, 4 documentos parecidos al que se califica con la nota que
+  # les puso Claude PARA ESE PERFIL: los 2 relevantes (4–5) y los 2 no relevantes (1–3) más parecidos según
+  # multilingual-e5-base (el modelo de E3). Van alternados, del par menos parecido al más parecido; la clase que
+  # queda al final se sortea por documento y perfil con semilla fija (ordenar solo por similitud dejaba un no
+  # relevante al final en el 90 % de los casos: son 10 veces más). Salen SOLO de la muestra extra de 200
+  # (anotaciones/claude.csv, bloque extra; validada contra una persona en 40: κ binario 0,84 en A y 0,54 en B),
+  # nunca de dev ni de test. Cada ejemplo: fuente, título, recorte (normativa: desde RESUELVE, o el final de los
+  # acuerdos del CNO) y nota; sin el tipo, porque el paso 2 de v3 no lo produce. La ficha, la lectura del documento,
+  # la escala, las reglas y el formato de salida son los de v3; con --reusar v3 se copian las fichas.
+  # Los vecinos se calculan antes, en la GPU y con el LLM apagado (no caben juntos en 4 GB):
+  #      python -m vigilancia.fewshot --banco extra --ids predicciones/ids_dev140.txt
+  #      python -m vigilancia.agente --ids predicciones/ids_dev140.txt --version v9 --reusar v3
+  v9:
+    ejemplos:
+      banco: extra               # solo la muestra extra de 200 (el banco con que se corrió v9 el 24 oct)
+      vecinos: predicciones/vecinos_fewshot.json   # de python -m vigilancia.fewshot --banco extra
+      relevantes: 2              # nota 4–5 para el perfil
+      no_relevantes: 2           # nota 1–3 para el perfil
+      palabras: [100, 50, 25]    # recorte de cada ejemplo; si el prompt no cabe en el contexto (config/llm.yaml),
+                                 # se prueba el siguiente y después se quitan ejemplos de a pares. El documento
+                                 # nunca se recorta más que en v3.
+      reserva: 300               # tokens de margen, además de max_tokens, para la plantilla del chat
+      caracteres_por_token: 3.0  # estimación conservadora: en dev, el prompt más largo de v3 dio 3,4
+  # ---------- v3 con Qwen3-8B (24 oct) ----------
+  # Mismo prompt, esquema, lectura, temperatura y umbrales que v3; solo cambia el modelo (qwen3-8b en config/llm.yaml,
+  # Q4_K_M del repositorio oficial Qwen/Qwen3-8B-GGUF, Apache 2.0). El razonamiento (<think>) va apagado en el
+  # servidor (--reasoning off) y en cada llamada (enable_thinking: false), para que la respuesta sea solo el JSON y
+  # la relevancia salga de los logprobs del dígito como con Qwen2.5. Todo se recalcula, fichas incluidas: como
+  # `modelo` está en los PARAMETROS, --reusar v3 no copiaría nada.
+  #      python -m vigilancia.servidor_llm --modelo qwen3-8b
+  #      python -m vigilancia.agente --ids predicciones/ids_dev140.txt --version v3_qwen3
+  v3_qwen3: &v3_qwen3
+    modelo: qwen3-8b
+    chat_template_kwargs: {enable_thinking: false}
+  # ---------- v9 con Qwen3-8B y banco de ejemplos nuevo (25 oct) ----------
+  # Igual a v9 (2 relevantes y 2 no relevantes por perfil, mismo orden, recorte y presupuesto de contexto), con el
+  # modelo de v3_qwen3 y otro banco: la extra de 200 + los lotes nivelados con particion == entrenamiento (307; data/
+  # particion_relevantes.csv), todos etiquetados por Claude. Nunca dev, test ni dev_llm (vigilancia.fewshot lo
+  # comprueba). Se compara con v3_qwen3, del que copia las fichas (--reusar): solo cambia el paso 2.
+  # v9 conserva su banco (solo la extra) para que su resultado del 24 oct no se mezcle con el del banco nuevo.
+  #      python -m vigilancia.fewshot --ids predicciones/ids_dev180.txt predicciones/ids_dev_llm.txt   (GPU, LLM apagado)
+  #      python -m vigilancia.agente --ids predicciones/ids_dev_llm.txt --version v9_qwen3 --reusar v3_qwen3
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v9_qwen3 --reusar v3_qwen3
+  v9_qwen3:
+    modelo: qwen3-8b
+    chat_template_kwargs: {enable_thinking: false}
+    ejemplos:
+      banco: extra_entrenamiento
+      vecinos: predicciones/vecinos_fewshot_entrenamiento.json   # de python -m vigilancia.fewshot (banco por defecto)
+      relevantes: 2
+      no_relevantes: 2
+      palabras: [100, 50, 25]
+      reserva: 300
+      caracteres_por_token: 3.0
+  # ---------- v10 = v3_qwen3 + ficha con ámbito, guía por perfil y desempate (3 nov) ----------
+  # Análisis de errores de v3_qwen3 en dev (dev180 + dev auxiliar). Causas generales, no de documentos sueltos:
+  #   a) Avisos de CISA de equipos de redes eléctricas (comunicaciones de subestación, teleprotección, multiplexores
+  #      y switches para empresas eléctricas) quedaban como "automatización genérica" y recibían 2 para A: la ficha
+  #      de v3 pone los switches industriales en lo genérico y el modelo no veía el sector ni el fabricante.
+  #   b) A subestimaba acuerdos del CNO de operación del SIN que obligan a la vez a plantas y a activos del STN/STR
+  #      (los calificaba por la parte de plantas); B, simétricamente, los mismos acuerdos.
+  #   c) Se sobrestimaban artículos de métodos generales (control, estimación, ciberseguridad académica, mercados)
+  #      y resoluciones administrativas o particulares de la CREG (cambio de representante o de representación).
+  #   d) La nota esperada (logprobs) queda en 1, 2 o 3 casi con probabilidad 1: P(4) + P(5) < 0,01 en 254 de 335
+  #      documentos para A, así que el orden en la zona media lo deciden diferencias de ruido.
+  # Cambios, todos generales (guía v2 y perfiles/*.yaml; sin documentos ni productos de dev):
+  #   1. Ficha (ficha_ambito; sigue sin ver el perfil): "ambito" (de qué parte del sector, o de otra industria, es el
+  #      equipo o el tema; uno o dos), "caracter" en normativa, "aplicacion" en investigación y, en avisos,
+  #      "producto" con el fabricante y los sectores de CISA como datos (columna `metadatos` del corpus: vendors,
+  #      sectors, countries, cvss, cwes y cves; no trae el tipo de producto). El alcance de avisos e investigación
+  #      sale de la fuente; en normativa se pregunta, con las pistas de acto particular de v6 (regla 4 de la guía).
+  #   2. Paso 2: las reglas de v3 con la regla de avisos por ámbito de uso (no por fabricante), los actos
+  #      administrativos y "solo de plantas"; y después de la ficha, la guía `guia_ficha`: el mismo texto para todos
+  #      los documentos de un perfil, con la misma estructura para A y B. La escala y el orden de los campos son los
+  #      de v3 (destinatario, razón, nota).
+  #   3. Desempate: en el mismo JSON de la nota, justo después de "relevancia", "seguimiento" (true/false). Va después
+  #      de la nota para no cambiarla; cuesta unos 6 tokens (~1,5 s por nota), no otra llamada. Con p_sí = P(true) de
+  #      sus logprobs (en Qwen " true" y " false" son un token cada uno, como los dígitos):
+  #        score       = nota esperada + peso_nota · (p_sí − 0,5)
+  #        p_relevante = (1 − peso_p) · (P(4) + P(5)) + peso_p · p_sí
+  #      Con peso_nota = 0,5 el score se mueve a lo sumo ±0,25 (nunca cruza una nota entera); con peso_p = 0,125 la
+  #      p_relevante se mueve en la misma fracción de su escala (1/8) y sigue en [0, 1]. Evaluate y calibracion
+  #      ordenan por p_relevante: entre documentos con P(4) + P(5) ≈ 0 decide p_sí. Los pesos se fijan a priori; si se
+  #      tocan, es en dev. Con los dos en 0 se recuperan las fórmulas de v3.
+  # No copia nada de v3_qwen3 (otra ficha, otra nota y PARAMETROS distintos): todo se recalcula.
+  #      python -m vigilancia.servidor_llm --modelo qwen3-8b
+  #      python -m vigilancia.agente --ids predicciones/ids_dev_llm.txt --version v10_qwen3
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v10_qwen3
+  v10_qwen3:
+    modelo: qwen3-8b
+    chat_template_kwargs: {enable_thinking: false}
+    ficha_ambito: true
+    reglas: |
+      - Si el documento solo trata áreas marcadas "–" para la empresa, la relevancia es como máximo 2.
+      - Un 5 exige un área P o un proyecto; si solo toca áreas S, como máximo 4.
+      - Actos que solo afectan a otra empresa (resolver su recurso de reposición o su solicitud, aprobar sus cargos, su base de activos, su costo anual o el cambio de representación de sus activos, los resultados de pruebas de una planta específica): 2 si son del negocio de la empresa, 1 si no. Si fijan un criterio general para todos, se califican como norma general.
+      - Actos administrativos (designar o cambiar representantes o miembros, convocar reuniones, listas de auditores, delegaciones, correcciones de forma) no le cambian nada a la empresa: como máximo 2.
+      - Normativa solo de gas natural, GLP o combustibles líquidos: 1.
+      - Avisos de vulnerabilidades: depende del ámbito de uso del equipo, no del fabricante. Equipos de subestaciones, redes o medición (relés, IED, RTU, gateways IEC 61850, teleprotección y comunicaciones de subestación, SCADA, EMS o DMS de empresas eléctricas, medidores) o de plantas solares, eólicas o de baterías (inversores, controladores de planta, turbinas, BMS) importan a quien los opera; automatización de uso general (PLC, HMI, SCADA de uso general, switches o routers industriales de uso general) es 3; software de oficina, de diseño o TI general es 2; equipos de otros sectores (médicos, edificios, vehículos) son 1. Un equipo residencial baja un nivel.
+      - Investigación: 4 si es aplicable ya a los activos o proyectos de la empresa; 3 si es teórica, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 si es de una tecnología que la empresa no tiene; casi nunca 5.
+      - Pruebas, parámetros y procedimientos solo de plantas de generación son del negocio de quien genera; para una empresa sin plantas son 2. Si son de térmicas o hidroeléctricas, también son 2 para quien solo tiene plantas solares y eólicas.
+      - Si no hay a quién enviárselo dentro de la empresa ("destinatario" = ninguno), la relevancia es como máximo 3.
+      - Califica el documento como si acabara de publicarse.
+    ficha:
+      sistema: >-
+        Eres un analista técnico del sector eléctrico colombiano. Clasificas documentos externos (normativa, artículos y
+        avisos de ciberseguridad) de forma objetiva, por lo que dicen; no supongas que todo es del sector eléctrico.
+        Respondes solo con el JSON pedido.
+      # Avisos: datos de la columna `metadatos` del corpus y descripción libre del producto antes de clasificarlo
+      nota_sectores: >-
+        Los sectores son una pista, no la respuesta: "Energy" incluye electricidad, petróleo y gas, y muchos productos
+        de uso general lo declaran junto con otros sectores.
+      producto: >-
+        En una frase corta: qué es el producto afectado (tipo de equipo o software) y para qué y dónde se usa, según el
+        aviso y lo que sepas del producto. Descríbelo por lo que es, no por la marca: los grandes fabricantes (Siemens,
+        ABB, Hitachi Energy, Schneider Electric, GE) venden tanto equipos de redes eléctricas como de automatización
+        para cualquier industria.
+      # Normativa (regla 4 de la guía para el alcance; el carácter separa lo técnico, lo económico y lo administrativo)
+      alcance:
+        norma_general: norma, procedimiento, criterio, convocatoria o estudio que aplica a todos los agentes de un tipo (generadores, plantas solares o eólicas, transmisores, operadores de red, comercializadores) o a todo el sistema.
+        acto_particular_de_otra_empresa: acto dirigido a una empresa, planta o proyecto con nombre propio, como resolver su recurso de reposición o su solicitud, aprobar sus cargos, su base de activos, su costo anual o el cambio de representación de sus activos, aprobar los resultados de las pruebas de una planta, ampliarle un plazo a una central o responder a la comunicación de una empresa. Si fija un criterio general para todos, es norma_general.
+      pistas_acto_particular:   # frases de la regla 4 de la guía (las de v6); se buscan en el título de la normativa
+        - 'recurso de reposici[oó]n'
+        - 'resuelve la solicitud'
+        - 'solicitud presentada por'
+        - 'mercado de comercializaci[oó]n atendido por'
+        - 'costo anual por (el )?uso de los activos'
+        - 'base de activos'
+        - 'resultados de (las )?pruebas'
+        - '\bde la (planta|central)\b'
+        - 'plazo.{0,150}\b(central|planta)\b'
+        - '\bradicado\b'
+      caracter:
+        tecnico_operativo: fija o modifica requisitos técnicos, procedimientos de operación, mantenimiento o pruebas, protecciones, parámetros, o el reporte de información técnica u operativa.
+        regulatorio_economico: fija o modifica reglas económicas o de mercado (tarifas, remuneración, cargos, metodologías, subastas, incentivos, garantías, contratos) o pide información a las empresas para regular.
+        administrativo: trámite o funcionamiento de una entidad, sin reglas ni obligaciones nuevas para las empresas del sector, como designar o cambiar representantes o miembros, convocar reuniones o audiencias, listas de auditores o expertos, delegaciones, presupuesto o agenda de la entidad, correcciones de forma.
+      # Todas las fuentes: de qué parte del sector (o de otra industria) es el equipo o el tema. Las opciones que se
+      # muestran dependen de la fuente (`ambitos_por_fuente`). Su significado para cada perfil está en `guia_ficha`.
+      instruccion_ambito: uno o dos, el principal primero; de qué parte del sector eléctrico, o de otra industria, es el equipo o el tema del documento
+      ambito:
+        subestaciones: subestaciones y protección de la red, como relés e IED, RTU y gateways (IEC 61850, DNP3), automatización y telecontrol de subestaciones, teleprotección, multiplexores, switches y routers hechos para subestaciones o para las redes de comunicación de empresas eléctricas, y el software para configurarlos.
+        redes: líneas y redes de transmisión o distribución, como su operación, planeación y expansión, la conexión a la red, la calidad del servicio, las pérdidas técnicas, los centros de control de la red (SCADA, EMS, DMS o ADMS de empresas eléctricas) y la remuneración y los cargos por uso de la red.
+        medicion: medidores de energía o de calidad de la potencia, medición inteligente (AMI), lectura y gestión de la medida, pérdidas no técnicas.
+        operacion_sin: operación coordinada del Sistema Interconectado Nacional que obliga a la vez a generadores, transmisores y operadores de red, como planeamiento operativo, maniobras y consignaciones, reporte de información técnica o de eventos al CND, y procedimientos o ciberseguridad comunes a todos los agentes. Si solo trata de plantas, usa solar_eolica, generacion_y_mercado u otras_tecnologias.
+        solar_eolica: plantas solares fotovoltaicas o eólicas, como inversores, controladores de planta, turbinas eólicas, y su monitoreo, pronóstico, parámetros, pruebas y conexión.
+        almacenamiento: almacenamiento estacionario con baterías conectado a la red o a una planta (BESS, BMS); no baterías de vehículos ni de aparatos.
+        generacion_y_mercado: lo que aplica a todos los generadores sin importar la tecnología (requisitos, parámetros, protecciones o pruebas de plantas) y el mercado mayorista (despacho económico, bolsa, subastas, cargo por confiabilidad, energía firme, contratos de largo plazo).
+        otras_tecnologias: plantas térmicas, hidráulicas, nucleares, de biomasa o de cogeneración; hidrógeno, biocombustibles o vehículos eléctricos.
+        usuarios: comercialización y usuarios finales, como tarifas, subsidios, facturación, comercializadores y derechos de los usuarios.
+        industria_general: automatización que se vende para cualquier industria (fábricas, agua, petróleo, edificios), como PLC, HMI, SCADA o DCS de uso general, switches, routers o firewalls industriales de uso general, IoT, equipos de borde y acceso remoto industrial.
+        ti: tecnologías de la información generales, como software de oficina, empresarial, de diseño o de ingeniería, sistemas operativos, servidores y nube.
+        gas_combustibles: gas natural, GLP o combustibles líquidos.
+        otro_sector: otro sector o un tema sin relación con la electricidad (salud, agua, edificios, transporte, minería…).
+      ambitos_por_fuente:
+        aviso: [subestaciones, redes, medicion, solar_eolica, almacenamiento, otras_tecnologias, industria_general, ti, otro_sector]
+        normativa: [subestaciones, redes, medicion, operacion_sin, solar_eolica, almacenamiento, generacion_y_mercado, otras_tecnologias, usuarios, gas_combustibles, otro_sector]
+        investigacion: [subestaciones, redes, medicion, solar_eolica, almacenamiento, generacion_y_mercado, otras_tecnologias, usuarios, industria_general, ti, otro_sector]
+      # Investigación (regla 7 de la guía)
+      aplicacion:
+        aplicable: resuelve un problema práctico de un tipo de activo o de operación (planear, operar, proteger, mantener, medir o pronosticar redes, subestaciones, plantas o baterías) con un método que una empresa del sector podría usar ya, o estudia un sistema real (una red, una planta, el caso colombiano).
+        lejos_de_aplicarse: investigación todavía lejos de usarse en una empresa, como teoría o aportes metodológicos generales (control, estimación, optimización o aprendizaje automático en que la red o la planta es solo un ejemplo), modelos de mercado o de estrategia, o ciberseguridad académica (detección de anomalías, modelos de amenazas, conjuntos de datos, bancos de pruebas).
+        escala_pequena: vivienda, edificio, campus, microrred aislada, prototipo de laboratorio o sistema de menos de 1 MW.
+      areas: |
+        T1 producir electricidad: plantas (solar, eólica, hidráulica, térmica), FNCER, subastas de generación, cargo por confiabilidad.
+        T2 subestaciones, líneas, redes de transmisión o distribución, conexión a la red, calidad del servicio, pérdidas, medición.
+        T3 almacenamiento estacionario: baterías conectadas a la red o a una planta (no baterías de vehículos ni materiales de baterías).
+        T4 ciberseguridad de sistemas de control: vulnerabilidades, ataques, incidentes. Todo aviso de vulnerabilidad lleva T4.
+        T5 operación y mantenimiento eléctricos: procedimientos y pruebas técnicas, monitoreo, pronóstico, analítica o IA aplicada a la operación. Todo acuerdo del CNO lleva T5.
+        T6 regulación (CREG, MinEnergía, UPME), tarifas, remuneración, cargos, mercado mayorista. Toda resolución o circular de la CREG lleva T6; los acuerdos del CNO no.
+        Ninguna: documentos de otros sectores.
+    # Paso 2: qué significan los campos de la ficha para cada perfil. Misma estructura para A y B, tomada de la guía v2
+    # (reglas 2, 3, 4, 6, 7 y 11) y de las áreas y proyectos de perfiles/*.yaml (A = redes, sin plantas; B = parque
+    # solar con baterías y proyecto eólico, sin redes). Las líneas de acto particular, carácter e investigación van
+    # primero porque mandan sobre el ámbito. Si se agrega un perfil, hay que escribir su guía.
+    guia_ficha:
+      A: |
+        - Acto particular de otra empresa: 2 si es de su negocio, 1 si no. Carácter administrativo: como máximo 2.
+        - Investigación: 4 solo si la aplicación es "aplicable" y el ámbito es de su negocio (abajo); "lejos_de_aplicarse" o "escala_pequena": 3 como máximo, aunque trate de redes o de ciberseguridad; de un ámbito que no es de su negocio: 2 (otro_sector: 1).
+        - Lo demás (normas generales y avisos), por el ámbito; si tiene varios, por el que es de su negocio:
+          · subestaciones, redes, medicion u operacion_sin: es su negocio (transmite y distribuye; áreas P). Una norma, procedimiento o aviso de estos ámbitos le aplica aunque no la nombre: 4, y 5 si toca A1 (subestaciones) o A2 (medición y pérdidas) y la empresa tiene que hacer algo.
+          · almacenamiento: le interesa como activo de su red (área S): hasta 4. Si son las baterías de una planta de generación, 2.
+          · usuarios: es de la comercialización; solo le sirve si cambia lo que cobra por el uso de su red: 2 o 3.
+          · solar_eolica, generacion_y_mercado u otras_tecnologias: no tiene plantas (T1 es "–"): como máximo 2.
+          · industria_general: 3; sube a 4 solo si el documento dice expresamente que se usa en subestaciones o redes eléctricas. ti: 2. gas_combustibles u otro_sector: 1.
+      B: |
+        - Acto particular de otra empresa: 2 si es de su negocio, 1 si no. Carácter administrativo: como máximo 2.
+        - Investigación: 4 solo si la aplicación es "aplicable" y el ámbito es de su negocio (abajo); "lejos_de_aplicarse" o "escala_pequena": 3 como máximo, aunque trate de plantas, baterías o mercados; de un ámbito que no es de su negocio: 2 (otro_sector: 1).
+        - Lo demás (normas generales y avisos), por el ámbito; si tiene varios, por el que es de su negocio:
+          · solar_eolica, almacenamiento o generacion_y_mercado: es su negocio (genera con un parque solar con baterías y un proyecto eólico; áreas P). Una norma, procedimiento o aviso de estos ámbitos le aplica aunque no la nombre: 4, y 5 si toca B1 (solar con baterías) o B2 (eólico) y la empresa tiene que hacer algo.
+          · operacion_sin: le aplica como agente del SIN cuando incluye a los generadores (área S): hasta 4. Si solo obliga a transmisores u operadores de red, 2.
+          · redes o subestaciones: solo le interesan si afectan la conexión de sus plantas (requisitos de conexión, capacidad de transporte, congestión; área S): hasta 4. Si son de la operación, la calidad, las pérdidas o la remuneración de las redes, 2. Un aviso de un equipo de subestación o de redes es 3.
+          · medicion o usuarios: no es su negocio (no distribuye ni vende a usuarios finales): 2.
+          · otras_tecnologias: no las tiene (solo tiene plantas solares, eólicas y baterías): como máximo 2.
+          · industria_general: 3; sube a 4 solo si el documento dice expresamente que se usa en plantas solares, eólicas o de baterías. ti: 2. gas_combustibles u otro_sector: 1.
+    # Desempate (cambio 3): fórmulas arriba y en agente.desempatar
+    desempate:
+      campo: seguimiento
+      pregunta: ¿una empresa con este perfil tendría que actuar o hacer seguimiento a este documento?
+      peso_nota: 0.5     # score = nota esperada + 0,5 · (p_sí − 0,5): a lo sumo ±0,25
+      peso_p: 0.125      # p_relevante = 0,875 · (P(4) + P(5)) + 0,125 · p_sí
+  # ---------- Ablaciones con Qwen3 (4 nov; plan vigente, paso 1) ----------
+  # Las mismas de v3 (arriba), con el modelo de v3_qwen3 y el razonamiento apagado: cada una cambia una sola cosa
+  # frente a v3_qwen3. Se corren con la cola de scripts/corrida/ (cola.txt) sobre dev180. Con --reusar v3_qwen3 se copia
+  # lo que quedaría idéntico: fichas y, en título y resumen, las evaluaciones cuyo texto no cambia.
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_sin_perfil --reusar v3_qwen3
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_titulo_resumen --reusar v3_qwen3
+  #      python -m vigilancia.react --ids predicciones/ids_dev180.txt --version v3_qwen3 --reusar v3_qwen3     (con ReAct)
+  #      python -m vigilancia.react --ids predicciones/ids_dev180.txt --version v3_qwen3_sin_attack --reusar v3_qwen3
+  v3_qwen3_sin_perfil:
+    <<: [*v3_sin_perfil, *v3_qwen3]
+  v3_qwen3_titulo_resumen:
+    <<: [*v3_titulo_resumen, *v3_qwen3]
+  v3_qwen3_sin_attack:
+    <<: [*v3_sin_attack, *v3_qwen3]
+  # ---------- Paráfrasis del prompt de la nota (4 nov; plan vigente, paso 2) ----------
+  # v3_qwen3 con otra redacción del paso 2. Dicen lo mismo: las mismas notas, topes, reglas (en el mismo orden) y
+  # ejemplos, sin agregar nada. Cambian `sistema`, `escala`, `reglas` y el texto de la respuesta (`respuesta_nota`, con
+  # los mismos campos en el mismo orden, así que el esquema es el de v3_qwen3). No cambian el perfil, los encabezados
+  # del prompt ni `tipos`, que también lo usa la ficha: el paso 1 queda idéntico y --reusar v3_qwen3 copia las fichas
+  # (no copia ninguna nota, porque el prompt cambia). Estilo: p1 formal e impersonal; p2 condicional e imperativo; p3
+  # telegráfico; p4 conversacional. Solo en dev180, con la cola (líneas comentadas en scripts/corrida/cola.txt):
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_p1 --reusar v3_qwen3
+  v3_qwen3_p1:
+    <<: *v3_qwen3
+    sistema: >-
+      Trabajas como analista de vigilancia tecnológica en una empresa colombiana del sector eléctrico. Tu tarea es leer
+      un documento externo y determinar, según el perfil de la empresa, si le resulta relevante. Tu respuesta es
+      únicamente el JSON solicitado.
+    escala: |
+      5 = Muy relevante: afecta de forma directa a uno de sus proyectos o a un área prioritaria (P) y obliga a la empresa a hacer algo (cumplir una norma, parchar un equipo que usa, presentarse a una subasta).
+      4 = Relevante: puede reenviarse a una persona concreta de la empresa (responsable de un proyecto, de regulación o de ciberseguridad), a quien le resulta útil aunque no deba actuar todavía.
+      3 = Posiblemente relevante: corresponde al tema de la empresa, pero no es claro a quién remitirlo o no cambiaría nada para ella (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+      2 = Marginal: pertenece al sector eléctrico o de energía, pero no es útil para esta empresa (corresponde al negocio de otro tipo de empresa, es un acto de otra empresa o trata de una tecnología que no usa).
+      1 = No relevante: pertenece a otro sector (salud, agua, construcción, minería, gas) o a un tema sin relación con la electricidad.
+    reglas: |
+      - Cuando el documento trata únicamente áreas marcadas "–" para la empresa, la relevancia no pasa de 2.
+      - Para asignar un 5 se requiere un área P o un proyecto; cuando solo se tocan áreas S, la relevancia no pasa de 4.
+      - Los actos que afectan únicamente a otra empresa (resolver su recurso de reposición, aprobar sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta específica) reciben 2 si corresponden al negocio de la empresa y 1 en caso contrario. Cuando fijan un criterio general para todos, se tratan como norma general.
+      - La normativa exclusiva de gas natural, GLP o combustibles líquidos recibe 1.
+      - En los avisos de vulnerabilidades, la relevancia depende del tipo de equipo. Los equipos de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías) importan a quien los opera; la automatización industrial genérica (PLC, HMI, switches industriales) recibe 3; el software de oficina o de diseño, 2; los equipos de otros sectores (médicos, edificios, vehículos), 1. Un equipo residencial se rebaja un nivel.
+      - La investigación recibe 4 si es aplicable a los activos o proyectos de la empresa; 3 si es teórica, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 si trata de una tecnología que la empresa no tiene; y casi nunca 5.
+      - Las pruebas, los parámetros y los procedimientos de plantas de generación corresponden al negocio de quien genera; para una empresa sin plantas reciben 2. Los de térmicas o hidroeléctricas reciben 2 también para quien solo tiene plantas solares y eólicas.
+      - Cuando dentro de la empresa no hay a quién remitirlo ("destinatario" = ninguno), la relevancia no pasa de 3.
+      - El documento se califica como si acabara de publicarse.
+    respuesta_nota: >-
+      Devuelve un JSON con estos campos: "destinatario" (la persona de la empresa a quien remitirías el documento;
+      "ninguno" si no hay nadie), "razon" (una o dos frases que expliquen por qué le importa o no a la empresa),
+      "relevancia" (de 1 a 5, con las reglas aplicadas a la clasificación previa), "proyectos" (ids de los proyectos
+      afectados; vacío si no hay ninguno) y "fragmentos" (de 1 a 3 frases copiadas al pie de la letra del documento que
+      respalden la relevancia).
+  v3_qwen3_p2:
+    <<: *v3_qwen3
+    sistema: >-
+      Haces la vigilancia tecnológica de una empresa del sector eléctrico de Colombia. Recibes un documento externo y,
+      con base en el perfil de la empresa, juzgas si es relevante para ella. Solo contestas con el JSON que se te pide.
+    escala: |
+      Nota 5, muy relevante: la empresa tiene que hacer algo (cumplir una norma, parchar un equipo que usa, presentarse a una subasta) y el documento toca de manera directa un proyecto suyo o un área prioritaria (P).
+      Nota 4, relevante: le serviría a una persona concreta de la empresa a quien se le podría reenviar (responsable de un proyecto, de regulación o de ciberseguridad), incluso si no tiene que actuar todavía.
+      Nota 3, posiblemente relevante: el tema es el de la empresa, pero no se sabe bien a quién enviárselo o no le cambiaría nada (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+      Nota 2, marginal: el documento es del sector eléctrico o de energía, pero a esta empresa no le sirve (es del negocio de otro tipo de empresa, es un acto de otra empresa o habla de una tecnología que no usa).
+      Nota 1, no relevante: el documento es de otro sector (salud, agua, construcción, minería, gas) o de un tema que no tiene relación con la electricidad.
+    reglas: |
+      - Si todas las áreas que trata el documento están marcadas "–" para la empresa, no le pongas más de 2.
+      - Para un 5 hace falta un área P o un proyecto; si solo toca áreas S, no le pongas más de 4.
+      - Si un acto solo afecta a otra empresa (resuelve su recurso de reposición, aprueba sus cargos, su base de activos o su costo anual, o los resultados de pruebas de una planta específica), ponle 2 si es del negocio de la empresa y 1 si no lo es. Si fija un criterio general para todos, califícalo como norma general.
+      - Si la normativa es solo de gas natural, GLP o combustibles líquidos, ponle 1.
+      - Si es un aviso de vulnerabilidades, mira el tipo de equipo. Los equipos de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías) le importan a quien los opera; ponle 3 a la automatización industrial genérica (PLC, HMI, switches industriales), 2 al software de oficina o de diseño y 1 a los equipos de otros sectores (médicos, edificios, vehículos). Si el equipo es residencial, baja la nota un nivel.
+      - Si es investigación, ponle 4 cuando sea aplicable a los activos o proyectos de la empresa; 3 cuando sea teórica, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 cuando sea de una tecnología que la empresa no tiene; y 5 casi nunca.
+      - Si son pruebas, parámetros o procedimientos de plantas de generación, son del negocio de quien genera: ponle 2 si la empresa no tiene plantas. Si son de térmicas o hidroeléctricas, ponle 2 también si la empresa solo tiene plantas solares y eólicas.
+      - Si dentro de la empresa no hay nadie a quien enviárselo ("destinatario" = ninguno), no le pongas más de 3.
+      - Califica el documento como si se acabara de publicar.
+    respuesta_nota: >-
+      Responde con un JSON que tenga: "destinatario" (quién de la empresa debería recibir el documento; "ninguno" si
+      nadie), "razon" (en una o dos frases, por qué le importa o no a la empresa), "relevancia" (un número de 1 a 5,
+      según las reglas y la clasificación previa), "proyectos" (ids de los proyectos a los que afecta; vacío si no afecta
+      a ninguno) y "fragmentos" (entre 1 y 3 frases del documento, copiadas tal cual, en las que se apoye la relevancia).
+  v3_qwen3_p3:
+    <<: *v3_qwen3
+    sistema: >-
+      Rol: analista de vigilancia tecnológica de una empresa del sector eléctrico colombiano. Tarea: leer un documento
+      externo y decidir si es relevante para la empresa, según su perfil. Salida: solo el JSON pedido.
+    escala: |
+      5 = Muy relevante. Afecta directamente un proyecto suyo o un área prioritaria (P), y la empresa debe actuar (cumplir una norma, parchar un equipo que usa, presentarse a una subasta).
+      4 = Relevante. Hay una persona concreta de la empresa (responsable de un proyecto, de regulación o de ciberseguridad) a quien reenviárselo y a quien le sirve, aunque no deba actuar ya.
+      3 = Posiblemente relevante. Tema de la empresa, pero sin destinatario claro o sin cambiarle nada (investigación de laboratorio, equipo genérico, tecnología a escala pequeña).
+      2 = Marginal. Sector eléctrico o de energía, pero sin utilidad para esta empresa (negocio de otro tipo de empresa, acto de otra empresa o tecnología que no usa).
+      1 = No relevante. Otro sector (salud, agua, construcción, minería, gas) o tema ajeno a la electricidad.
+    reglas: |
+      - Documento solo de áreas con "–" para la empresa: máximo 2.
+      - Nota 5: requiere un área P o un proyecto. Documento que solo toca áreas S: máximo 4.
+      - Acto que solo afecta a otra empresa (resolver su recurso de reposición, aprobar sus cargos, su base de activos o su costo anual, los resultados de pruebas de una planta específica): 2 si es del negocio de la empresa; si no, 1. Acto que fija un criterio general para todos: se califica como norma general.
+      - Normativa exclusivamente de gas natural, GLP o combustibles líquidos: 1.
+      - Aviso de vulnerabilidades: la nota depende del tipo de equipo. Equipos de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías): importan a quien los opera. Automatización industrial genérica (PLC, HMI, switches industriales): 3. Software de oficina o de diseño: 2. Equipos de otros sectores (médicos, edificios, vehículos): 1. Equipo residencial: un nivel menos.
+      - Investigación aplicable a los activos o proyectos de la empresa: 4. Teórica, de laboratorio, a escala pequeña o de un contexto muy distinto: 3. De una tecnología que la empresa no tiene: 2. Casi nunca 5.
+      - Pruebas, parámetros y procedimientos de plantas de generación: negocio de quien genera; 2 para una empresa sin plantas. Los de térmicas o hidroeléctricas: 2 también para quien solo tiene plantas solares y eólicas.
+      - Sin nadie a quien enviárselo dentro de la empresa ("destinatario" = ninguno): máximo 3.
+      - Calificación como si el documento acabara de publicarse.
+    respuesta_nota: >-
+      Salida: JSON con "destinatario" (quién de la empresa recibiría el documento; "ninguno" si nadie), "razon" (una o
+      dos frases: por qué le importa o no a la empresa), "relevancia" (1 a 5, reglas aplicadas a la clasificación previa),
+      "proyectos" (ids de proyectos afectados; vacío si ninguno) y "fragmentos" (1 a 3 frases literales del documento que
+      sustenten la relevancia).
+  v3_qwen3_p4:
+    <<: *v3_qwen3
+    sistema: >-
+      Tu trabajo es la vigilancia tecnológica de una empresa del sector eléctrico colombiano: te llega un documento
+      externo y debes decidir, mirando el perfil de la empresa, si es relevante para ella. No escribas nada aparte del
+      JSON pedido.
+    escala: |
+      5 = Muy relevante: el documento toca sin rodeos uno de sus proyectos o un área prioritaria (P), y además la empresa tiene que hacer algo, como cumplir una norma, parchar un equipo que usa o presentarse a una subasta.
+      4 = Relevante: hay una persona concreta en la empresa a la que se lo podrías reenviar (quien responde por un proyecto, por regulación o por ciberseguridad) y le serviría, aun sin tener que actuar por ahora.
+      3 = Posiblemente relevante: el tema sí es el de la empresa, pero no queda claro a quién mandárselo o no le cambiaría nada, como pasa con la investigación de laboratorio, un equipo genérico o una tecnología a escala pequeña.
+      2 = Marginal: el documento es del sector eléctrico o de energía, pero a esta empresa no le sirve, porque es del negocio de otro tipo de empresa, es un acto de otra empresa o habla de una tecnología que no usa.
+      1 = No relevante: el documento es de otro sector, como salud, agua, construcción, minería o gas, o de un tema que nada tiene que ver con la electricidad.
+    reglas: |
+      - Un documento que solo habla de áreas que la empresa tiene marcadas "–" puede llegar como mucho a 2.
+      - Solo puede haber un 5 si hay un área P o un proyecto de por medio; un documento que toca únicamente áreas S puede llegar como mucho a 4.
+      - Un acto que solo tiene efecto sobre otra empresa (por ejemplo, resolver su recurso de reposición, aprobar sus cargos, su base de activos o su costo anual, o los resultados de pruebas de una planta específica) vale 2 si es del negocio de la empresa y 1 en caso contrario. Pero si fija un criterio general para todos, debes calificarlo como una norma general.
+      - Una norma que solo trata de gas natural, GLP o combustibles líquidos vale 1.
+      - Un aviso de vulnerabilidades se califica según el tipo de equipo: los de redes eléctricas (relés, IED, RTU, SCADA de energía, medidores) o de generación renovable (inversores, controladores de parque, turbinas, sistemas de baterías) le importan a quien los opera; la automatización industrial genérica (PLC, HMI, switches industriales) vale 3; el software de oficina o de diseño vale 2; y los equipos de otros sectores (médicos, edificios, vehículos) valen 1. Si el equipo es residencial, baja un nivel.
+      - Un artículo de investigación vale 4 si es aplicable a los activos o proyectos de la empresa; 3 si es teórico, de laboratorio, a escala pequeña o de un contexto muy distinto; 2 si es de una tecnología que la empresa no tiene; y casi nunca vale 5.
+      - Las pruebas, los parámetros y los procedimientos de plantas de generación son asunto de quien genera, así que para una empresa sin plantas valen 2. Si son de térmicas o hidroeléctricas, también valen 2 para quien solo tiene plantas solares y eólicas.
+      - Si en la empresa no hay nadie a quien enviárselo ("destinatario" = ninguno), el documento puede llegar como mucho a 3.
+      - Al calificar, haz de cuenta que el documento acaba de publicarse.
+    respuesta_nota: >-
+      Contesta con un JSON así: en "destinatario" di a quién de la empresa le enviarías el documento ("ninguno" si a
+      nadie); en "razon" explica en una o dos frases por qué le importa o no a la empresa; en "relevancia" pon de 1 a 5,
+      aplicando las reglas a la clasificación previa; en "proyectos" pon los ids de los proyectos a los que afecta (vacío
+      si ninguno); y en "fragmentos" copia textualmente del documento de 1 a 3 frases que sustenten la relevancia.
+  # ---------- v3_qwen3 con razonamiento antes de la nota (18 nov; descartada por costo, no se corrió en dev180) ----------
+  # Decisión del 18 nov: en la prueba de humo tardó ~170 s por evaluación frente a ~45 s de v3_qwen3 (15–17 h para
+  # dev180), así que no se corre y se congela v3_qwen3. Queda como registro (bitácora, sección 4).
+  # Igual a v3_qwen3 salvo en una cosa: Qwen3 piensa antes de la nota. No se le dan reglas nuevas, solo tiempo para
+  # pensar. El paso 1 (ficha, sin perfil) es el de v3_qwen3 y se copia con --reusar v3_qwen3. El paso 2 son dos llamadas:
+  #   2a. Con el pensamiento encendido (enable_thinking: true solo en esta llamada; el servidor es el de v3_qwen3, con
+  #       --reasoning off, y el ajuste por llamada manda), con el mismo contexto que la nota (perfil, escala, reglas,
+  #       ficha y documento) y, en "## Respuesta", el `pedido` de un análisis breve en texto libre. El pensamiento tiene un
+  #       tope de `presupuesto` tokens (thinking_budget_tokens de llama-server): al agotarse, el servidor cierra </think>
+  #       y el modelo escribe el análisis, de a lo sumo `tokens_analisis` tokens. El `sistema` es el de la nota con la
+  #       última frase cambiada, porque aquí la respuesta no es un JSON.
+  #   2b. La nota de v3_qwen3, sin cambios (pensamiento apagado, mismo esquema, logprobs, score y p_relevante), con el
+  #       análisis de 2a como dato justo antes de "## Respuesta", bajo el `titulo`.
+  # El pensamiento y el análisis quedan en el log (`razonamiento`). `razonar` está en agente.PARAMETROS_NOTA, no en
+  # PARAMETROS: --reusar v3_qwen3 copia las fichas y ninguna nota.
+  #      python -m vigilancia.servidor_llm --modelo qwen3-8b
+  #      python -m vigilancia.agente --ids predicciones/ids_dev180.txt --version v3_qwen3_razona --reusar v3_qwen3
+  v3_qwen3_razona:
+    <<: *v3_qwen3
+    razonar:
+      presupuesto: 384        # tokens de pensamiento; fijado por el tiempo, no por resultados
+      tokens_analisis: 300    # tope del análisis después del pensamiento (max_tokens = presupuesto + tokens_analisis)
+      sistema: >-
+        Eres el analista de vigilancia tecnológica de una empresa del sector eléctrico colombiano. Lees un documento
+        externo y decides si es relevante para la empresa según su perfil. Respondes en español, con el análisis breve
+        que se te pide.
+      pedido: >-
+        Todavía no califiques. Escribe un análisis breve del documento para esta empresa, en un párrafo de tres a cinco
+        frases y sin JSON: qué es el documento, a quién de la empresa le serviría (o si no le serviría a nadie) y por qué.
+      titulo: Tu análisis previo del documento para esta empresa (lo escribiste después de pensarlo)

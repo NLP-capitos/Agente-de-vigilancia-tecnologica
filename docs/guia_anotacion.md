@@ -1,6 +1,6 @@
 # Guía de anotación v2
 
-Versión del 20 de octubre de 2026. Reemplaza a la v1, que se usó en el piloto de 60 documentos. Los cambios y lo que los motivó están en la sección 8. Se usa desde el bloque dev en adelante.
+Versión del 20 de octubre de 2026, confirmada por el equipo. Reemplaza a la v1, que se usó en el piloto de 60 documentos. Los cambios y lo que los motivó están en la sección 8. Se usa desde el bloque dev en adelante.
 
 ## 1. Qué se anota
 
@@ -174,4 +174,4 @@ Piloto de 60 documentos, anotado por los tres con la v1. El κ binario medio fue
 | Áreas T3 y T5 con κ de 0,16 | T3 es solo almacenamiento estacionario; CNO siempre lleva T5 y nunca T6. Para no dudar, CISA siempre lleva T4 y CREG siempre T6, aunque sean de otro sector o de gas |
 | `ninguno` aplicado de forma desigual; mezcla de `nueva_tecnologia` y `resultado_investigacion` en revisiones | La app obliga a `ninguno` cuando ambas notas son 1–2, y define el tipo por el aporte principal |
 
-Pendiente: confirmar estas reglas en la sesión del equipo antes de anotar dev. Si la sesión cambia alguna, se actualiza esta sección.
+Confirmada por los tres anotadores el 20 de octubre de 2026, sin cambios. Desde aquí se anota dev y test con la v2.

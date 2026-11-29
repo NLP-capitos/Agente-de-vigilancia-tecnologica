@@ -1,5 +1,4 @@
-"""
-fetch_cisa.py — Avisos ICS de CISA en formato CSAF (obra del gobierno de EE. UU., TLP:WHITE).
+"""fetch_cisa.py — Avisos ICS de CISA en formato CSAF (obra del gobierno de EE. UU., TLP:WHITE).
 
 Uso (desde la raíz del repositorio):  python scripts/descarga/fetch_cisa.py  ->  data/cisa.csv
 
@@ -27,10 +26,25 @@ args = ap.parse_args()
 
 
 def git(*a):
+    """Corre un comando de git dentro de la carpeta del clon (--dir).
+
+    Args:
+        *a: los argumentos de git, p. ej. "checkout", COMMIT.
+
+    Raises:
+        subprocess.CalledProcessError: si git termina con error (check=True: la descarga se detiene).
+    """
     subprocess.run(["git", "-C", args.dir, *a], check=True)
 
 
 def checkout():
+    """Deja en --dir los JSON de csaf_files/OT/white tal como estaban en COMMIT.
+
+    Si no hay clon, lo crea sin bajar contenidos (--filter=blob:none); el sparse-checkout baja solo esos JSON.
+
+    Raises:
+        subprocess.CalledProcessError: si falla algún comando de git.
+    """
     if not os.path.isdir(os.path.join(args.dir, ".git")):
         subprocess.run(["git", "clone", "--filter=blob:none", "--no-checkout", REPO, args.dir], check=True)
     git("sparse-checkout", "set", "--no-cone", "csaf_files/OT/white/**/*.json")
@@ -38,11 +52,29 @@ def checkout():
 
 
 def notes(doc, title):
+    """Textos de las notas del documento CSAF que tienen ese título.
+
+    Args:
+        doc: la sección "document" del CSAF.
+        title: título de la nota, p. ej. "Critical infrastructure sectors".
+
+    Returns:
+        list[str]: los textos, en su orden.
+    """
     return [n["text"] for n in doc.get("notes", []) if n.get("title") == title]
 
 
 def split_list(texts):
-    """'Energy, Critical Manufacturing' -> ['Energy', 'Critical Manufacturing']"""
+    """Parte textos con valores separados por comas o punto y coma.
+
+    'Energy, Critical Manufacturing' -> ['Energy', 'Critical Manufacturing']
+
+    Args:
+        texts: lista de textos.
+
+    Returns:
+        list[str]: los valores sin repetir y en orden alfabético.
+    """
     return sorted({p.strip() for t in texts for p in t.replace(";", ",").split(",") if p.strip()})
 
 
@@ -60,15 +92,43 @@ SECTORS = {
 
 
 def sectors(texts):
+    """Sectores de infraestructura crítica que menciona el aviso, con su nombre oficial (SECTORS).
+
+    Args:
+        texts: los textos de la nota "Critical infrastructure sectors".
+
+    Returns:
+        list[str]: los sectores encontrados, en orden alfabético.
+    """
     t = " ".join(texts).lower()
     return sorted(s for s, pat in SECTORS.items() if re.search(pat, t))
 
 
 def vendors(tree):
+    """Fabricantes del aviso: las ramas de categoría "vendor" del primer nivel del árbol de productos.
+
+    Args:
+        tree: la sección "product_tree" del CSAF.
+
+    Returns:
+        list[str]: los fabricantes sin repetir, en orden alfabético.
+    """
     return sorted({b.get("name", "") for b in tree.get("branches", []) if b.get("category") == "vendor"})
 
 
 def parse(path):
+    """Lee un aviso CSAF y arma su fila del CSV.
+
+    El texto es el resumen más los resúmenes y descripciones de cada vulnerabilidad. cvss_max es el puntaje base
+    más alto (v3 o v2) y cvss_version, "3" si hay alguno v3. Si el aviso no trae su URL de cisa.gov, se arma con
+    el id.
+
+    Args:
+        path: ruta del JSON.
+
+    Returns:
+        dict: la fila, con las columnas de FIELDS (listas separadas por "|").
+    """
     d = json.load(open(path, encoding="utf-8"))
     doc, vulns = d["document"], d.get("vulnerabilities", [])
     tr = doc["tracking"]
@@ -101,6 +161,7 @@ def parse(path):
 
 
 def main():
+    """Fija la instantánea del repositorio, lee todos los avisos y escribe el CSV (--out)."""
     checkout()
     files = sorted(glob.glob(os.path.join(args.dir, "csaf_files/OT/white/*/*.json")))
     rows = [parse(f) for f in files]

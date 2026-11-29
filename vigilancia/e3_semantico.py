@@ -1,5 +1,4 @@
-"""
-E3 — similitud semántica entre el documento y la descripción de cada área del perfil (multilingual-E5).
+"""E3 — similitud semántica entre el documento y la descripción de cada área del perfil (multilingual-E5).
 
 - Cada documento se parte en pasajes: título + resumen, y ventanas de PALABRAS_PASAJE palabras del texto
   (hasta MAX_PASAJES). La similitud con un área es el máximo coseno sobre los pasajes, porque la parte
@@ -33,6 +32,19 @@ CACHE = pf.RAIZ / "data" / "cache"
 
 
 def pasajes(titulo, resumen, texto):
+    """Parte un documento en pasajes: título + resumen y ventanas de PALABRAS_PASAJE palabras del texto.
+
+    Se toman hasta MAX_PASAJES ventanas. Si la primera repite el resumen (en revistas, arXiv y OpenAlex el texto es
+    el resumen), se quita.
+
+    Args:
+        titulo: título del documento.
+        resumen: resumen (puede estar vacío).
+        texto: texto del documento.
+
+    Returns:
+        list[str]: los pasajes; el primero siempre es título + resumen.
+    """
     cabeza = " ".join(x for x in (titulo, resumen) if x)
     palabras = str(texto or "").split()
     ventanas = [" ".join(palabras[i:i + PALABRAS_PASAJE])
@@ -44,12 +56,34 @@ def pasajes(titulo, resumen, texto):
 
 @functools.lru_cache(maxsize=2)
 def _modelo(nombre):
+    """Carga el modelo de sentence-transformers una sola vez (queda en caché).
+
+    Args:
+        nombre: nombre del modelo en Hugging Face.
+
+    Returns:
+        SentenceTransformer: el modelo.
+    """
     from sentence_transformers import SentenceTransformer
     return SentenceTransformer(nombre)
 
 
 def embeber_corpus(corpus, nombre=MODELO, batch=32, cache=True):
-    """Matriz de embeddings de pasajes y el índice del documento al que pertenece cada pasaje."""
+    """Matriz de embeddings de pasajes y el índice del documento al que pertenece cada pasaje.
+
+    Con `cache`, la matriz se guarda en data/cache/ con un nombre que sale del hash de los pasajes y del modelo, y
+    se lee de ahí si ya existe.
+
+    Args:
+        corpus: documentos con doc_id, titulo, resumen y texto.
+        nombre: modelo de embeddings.
+        batch: tamaño del lote al codificar.
+        cache: si se lee y se guarda la matriz en data/cache/.
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: embeddings normalizados (un pasaje por fila) y, por cada pasaje, la posición
+        de su documento en `corpus`.
+    """
     filas = list(corpus[["doc_id", "titulo", "resumen", "texto"]].itertuples(index=False))
     textos, dueno = [], []
     for i, d in enumerate(filas):
@@ -68,6 +102,21 @@ def embeber_corpus(corpus, nombre=MODELO, batch=32, cache=True):
 
 
 def puntuar(corpus, perfiles=None, nombre=MODELO, cache=True):
+    """Similitud, percentil y puntaje de E3 por documento, perfil y área.
+
+    La similitud con un área es el máximo coseno sobre los pasajes. El percentil se calcula dentro de los documentos
+    de `corpus`, por (perfil, área).
+
+    Args:
+        corpus: documentos con doc_id, titulo, resumen y texto.
+        perfiles: perfiles cargados (dict de perfiles.todos); por defecto, A y B.
+        nombre: modelo de embeddings.
+        cache: si se usa la caché de embeddings de data/cache/.
+
+    Returns:
+        pd.DataFrame: una fila por documento con doc_id, e3_sim_<perfil>_<área>, e3_pct_<perfil>_<área> y
+        e3_<perfil> = max_área peso × percentil.
+    """
     perfiles = perfiles or pf.todos()
     corpus = corpus.assign(resumen=corpus.get("resumen", pd.Series("", index=corpus.index)).fillna(""))
     emb, dueno = embeber_corpus(corpus, nombre, cache=cache)
@@ -88,6 +137,16 @@ def puntuar(corpus, perfiles=None, nombre=MODELO, cache=True):
 
 
 def registros(puntajes, perfiles=None):
+    """Pasa los puntajes de E3 al formato común de predicción.
+
+    Args:
+        puntajes: el DataFrame de `puntuar`.
+        perfiles: perfiles cargados; por defecto, A y B.
+
+    Yields:
+        dict: una línea por (documento, perfil) con score = e3_<perfil> y las áreas cuyo percentil llega a
+        PERCENTIL_AREA.
+    """
     perfiles = perfiles or pf.todos()
     for fila in puntajes.to_dict("records"):
         for k in perfiles:
@@ -96,6 +155,7 @@ def registros(puntajes, perfiles=None):
 
 
 def main():
+    """Puntúa el corpus con E3 (usa la GPU si está disponible) y escribe el JSONL y <out>.areas.parquet."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/corpus.parquet")
     ap.add_argument("--out", default="predicciones/e3.jsonl")

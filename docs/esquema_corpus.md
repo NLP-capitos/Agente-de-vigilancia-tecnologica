@@ -4,7 +4,7 @@ Versión del 14 de octubre de 2026. Estado: **implementado** en `vigilancia/buil
 
 ## 1. Cómo están guardadas hoy las fuentes
 
-Origen revisado: `T:\Proyectos\NLP\Proyecto` (instantánea del 5–6 oct 2026).
+Origen revisado: la instantánea original del equipo (5–6 oct 2026).
 
 | Fuente | Archivo | Filas | Columnas originales | En la propuesta | Problemas |
 | --- | --- | --- | --- | --- | --- |

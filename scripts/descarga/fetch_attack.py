@@ -1,5 +1,4 @@
-"""
-fetch_attack.py — Descarga MITRE ATT&CK for ICS (STIX 2.1), versión fija, para analysis_kb.py.
+"""fetch_attack.py — Descarga MITRE ATT&CK for ICS (STIX 2.1), versión fija, para analysis_kb.py.
 
 FUENTE
   Conjunto : MITRE ATT&CK for ICS, colección STIX en github.com/mitre-attack/attack-stix-data
@@ -13,6 +12,7 @@ FUENTE
   Contenido verificado: 97 técnicas, 52 mitigaciones, 12 tácticas (objetos vigentes).
 
 Uso:  python fetch_attack.py   ->  data/ics-attack.json  (nombre que espera analysis_kb.py)
+Si el SHA-256 de lo descargado no coincide, se detiene con un error y no guarda el archivo.
 """
 import hashlib, os, sys
 import requests

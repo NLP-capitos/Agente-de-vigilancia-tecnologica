@@ -1,14 +1,33 @@
 # Servidor local del LLM del agente (E4): llama.cpp (llama-server) con API compatible con OpenAI.
 # Desviación del PLAN: vLLM no cabe en la GPU de 4 GB (RTX 3050 Ti); se usa llama.cpp con descarga parcial a GPU.
-modelo:
-  repo: Qwen/Qwen2.5-7B-Instruct-GGUF          # licencia Apache 2.0
-  archivo: models/qwen2.5-7b-instruct/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
-  respaldo: Qwen/Qwen2.5-3B-Instruct-GGUF      # plan B si el de 7B es muy lento
+#
+# Modelos: `por_defecto` es el de todas las corridas hasta el 24 oct, así que sin --modelo todo lo anterior se
+# reproduce igual. Otro modelo:  python -m vigilancia.servidor_llm --modelo qwen3-8b
+# Cada versión del agente dice con qué modelo corre (`modelo` en config/agente.yaml) y el agente no corre si el
+# servidor sirve otro: las salidas de dos modelos nunca se mezclan en un mismo archivo.
+por_defecto: qwen2.5-7b
+modelos:
+  qwen2.5-7b:
+    repo: Qwen/Qwen2.5-7B-Instruct-GGUF          # licencia Apache 2.0
+    archivo: models/qwen2.5-7b-instruct/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+    capas_gpu: 20          # 20 de 28 capas en GPU: usa ~3,8 de 4 GB de VRAM
+    # Medido el 20 oct 2026 (aviso CISA, 407 tokens de entrada, 220 de salida): 457 tok/s al leer,
+    # 11 tok/s al generar, ~20 s por documento.
+  qwen3-8b:
+    repo: Qwen/Qwen3-8B-GGUF                     # licencia Apache 2.0; descargado y verificado el 24 oct
+    archivo: models/qwen3-8b/Qwen3-8B-Q4_K_M.gguf
+    sha256: d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
+    capas_gpu: 20          # 20 de 36 capas en GPU: usa ~3,7–3,8 de 4 GB de VRAM (medido el 24 oct)
+    # Medido el 24 oct (agente v3, 2 documentos de dev): ~490 tok/s al leer, 3,3–4,8 tok/s al generar con esquema y
+    # logprobs; escribe más que Qwen2.5, así que cada nota tarda ~2 veces más (68 s en promedio).
+    # Qwen3 piensa (<think>…</think>) antes de responder si no se le dice lo contrario. Va apagado, para que la
+    # respuesta sea solo el JSON del esquema y el dígito de la relevancia salga en los logprobs como con Qwen2.5:
+    # --reasoning off hace que la plantilla del chat (enable_thinking=false) cierre un bloque <think> vacío antes
+    # de la respuesta. El agente, además, lo pide en cada llamada (chat_template_kwargs en config/agente.yaml).
+    argumentos: [--reasoning, "off"]
+respaldo: Qwen/Qwen2.5-3B-Instruct-GGUF      # plan B si el de 7B es muy lento
 servidor:
   binario: tools/llama.cpp/bin/llama-server.exe   # llama.cpp b11476, CUDA 13.4 (GitHub ggml-org)
   host: 127.0.0.1
   puerto: 8080
   contexto: 8192
-  capas_gpu: 20          # 20 de 28 capas en GPU: usa ~3,8 de 4 GB de VRAM
-# Medido el 20 oct 2026 (aviso CISA, 407 tokens de entrada, 220 de salida): 457 tok/s al leer,
-# 11 tok/s al generar, ~20 s por documento.

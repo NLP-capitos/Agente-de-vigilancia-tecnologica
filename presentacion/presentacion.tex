@@ -1,0 +1,833 @@
+%% Diapositivas del video final (20 minutos). ISIS-4221 PLN, Uniandes, 2026-2.
+%%
+%% Se pidió Beamer, pero el MiKTeX del PC del proyecto no trae beamer.cls y la regla es no instalar nada.
+%% Por eso usamos article con una página de 16 x 9 cm (la misma de Beamer con aspectratio=169) y un
+%% entorno `frame` propio que se escribe igual que en Beamer: \begin{frame}{Título} ... \end{frame}.
+%% Cada frame es una página; si el contenido no cabe, el log avisa "Diapositiva N desbordada".
+%%
+%% Compilar desde esta carpeta:  latexmk -pdf presentacion.tex   (o pdflatex dos veces)
+%% Cifras: articulo/secciones/*.tex, docs/guia_informe.md, reportes/test/ y reportes/nivel2.md.
+\documentclass[10pt]{article}
+
+\usepackage[paperwidth=16cm, paperheight=9cm, left=0.85cm, right=0.85cm,
+            top=0.42cm, bottom=0.62cm, footskip=0.32cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish, es-noquoting, es-nolists, es-nodecimaldot]{babel}
+\usepackage{lmodern}                 % monoespaciada (lmtt) con buena calidad en T1
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{eso-pic}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, babel}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}}
+
+%% ---------- Colores (sobrios: un azul y un acento) ----------
+\definecolor{azul}{HTML}{12395B}
+\definecolor{acento}{HTML}{C8642A}
+\definecolor{texto}{HTML}{262626}
+\definecolor{gris}{HTML}{6B6B6B}
+\definecolor{fondo}{HTML}{EEF2F6}
+\definecolor{verde}{HTML}{2E7D4F}
+\definecolor{rojo}{HTML}{B03A2E}
+
+\color{texto}
+\setlength{\parindent}{0pt}
+\hyphenpenalty=10000 \exhyphenpenalty=10000   % sin guiones al final de línea
+\setlength{\parskip}{2pt}
+% minipage vuelve a justificar el texto; en diapositivas es mejor sin justificar
+\makeatletter
+\providecommand\@minipagerestore{}
+\g@addto@macro\@minipagerestore{\raggedright}
+\makeatother
+
+%% ---------- Listas ----------
+\setlist{nosep}
+\setlist[itemize,1]{leftmargin=1.05em, label={\color{acento}\small$\blacktriangleright$}, itemsep=2pt}
+\setlist[itemize,2]{leftmargin=1.0em, label={\color{gris}--}, itemsep=1pt, topsep=1pt}
+\setlist[enumerate,1]{leftmargin=1.4em, label={\color{acento}\bfseries\arabic*.}, itemsep=2pt}
+
+%% ---------- Pie de página y franja superior ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\color{gris}\scriptsize Agente de vigilancia tecnológica \textbullet{} ISIS-4221 PLN, Uniandes}
+\fancyfoot[R]{\color{gris}\scriptsize \thepage\,/\,\pageref{ultima}}
+\AddToShipoutPictureBG{%
+  \AtPageUpperLeft{\color{azul}\rule[-0.16cm]{\paperwidth}{0.16cm}}}
+
+%% ---------- Entorno frame (imita a Beamer) ----------
+\newcounter{diapo}
+\newcommand{\paginainicio}{0}
+\let\frame\relax   % el kernel ya define \frame (una caja con borde); aquí se reemplaza
+\newenvironment{frame}[1]{%
+  \clearpage\stepcounter{diapo}%
+  \edef\paginainicio{\number\value{page}}%
+  {\color{azul}\fontsize{15}{18}\selectfont\bfseries #1\par}%
+  {\color{acento}\rule{2.2cm}{1.4pt}}\par\vspace{3pt}\raggedright
+}{%
+  \par
+  \ifnum\value{page}>\paginainicio\relax
+    \PackageWarningNoLine{diapositivas}{Diapositiva \thediapo\space desbordada}%
+  \fi
+}
+
+%% ---------- Utilidades ----------
+\newcommand{\alert}[1]{{\color{acento}\bfseries #1}}
+\newcommand{\pendiente}[1]{{\color{rojo}\bfseries [PENDIENTE: #1]}}
+\newcommand{\nota}[1]{{\color{gris}\scriptsize #1}}
+\newcommand{\ag}[1]{{\color{azul}\bfseries #1}}   % fila del agente en las tablas
+\newtcolorbox{mensaje}[1][]{colback=fondo, colframe=azul, boxrule=0pt,
+  leftrule=2.5pt, arc=0pt, outer arc=0pt, left=5pt, right=5pt, top=3pt, bottom=3pt, before upper=\raggedright, #1}
+\newtcolorbox{tarjeta}[2][]{colback=white, colframe=azul!60, boxrule=0.6pt,
+  arc=2pt, left=5pt, right=5pt, top=3pt, bottom=3pt, title={#2},
+  coltitle=white, colbacktitle=azul, fonttitle=\bfseries\small, before upper=\raggedright, #1}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+%% =====================================================================
+%% 1. Portada
+%% =====================================================================
+\thispagestyle{empty}
+\stepcounter{diapo}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[azul] (current page.north west) rectangle ([yshift=-3.55cm]current page.north east);
+  \fill[acento] ([yshift=-3.55cm]current page.north west) rectangle ([yshift=-3.65cm]current page.north east);
+  \node[anchor=north west, text width=14.2cm, align=left, text=white]
+    at ([xshift=0.9cm, yshift=-0.75cm]current page.north west)
+    {\fontsize{21}{25}\selectfont\bfseries Agente de vigilancia tecnológica\\[2pt]
+     para el sector eléctrico colombiano\\[7pt]
+     \normalfont\fontsize{10.5}{13}\selectfont Un LLM local que decide qué documentos le sirven a cada empresa, según su perfil};
+  \node[anchor=north west, text width=14.2cm, align=left]
+    at ([xshift=0.9cm, yshift=-4.25cm]current page.north west)
+    {\small\bfseries\color{azul}\begin{tabular*}{14.2cm}{@{}l@{\extracolsep{\fill}}ll@{}}
+       Shaiel Mateo Jiménez Posada & Santiago Gomez Ordoñez & Wilson Andres Benavides Castro
+     \end{tabular*}\\[10pt]
+     \normalsize\normalfont\color{texto} ISIS-4221 Procesamiento de Lenguaje Natural \textbullet{} Universidad de los Andes \textbullet{} 2026-2\\[3pt]
+     Profesores: Rubén Francisco Manrique y Sandra Rueda\\[10pt]
+     \color{gris}\small Proyecto final \textbullet{} noviembre de 2026};
+\end{tikzpicture}
+\clearpage
+
+%% =====================================================================
+%% 2. Problema y motivación
+%% =====================================================================
+\begin{frame}{Problema y motivación}
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}
+\small
+\begin{itemize}
+  \item Una empresa eléctrica debe seguir normas nuevas, tecnologías y vulnerabilidades de sus equipos: \alert{vigilancia tecnológica}.
+  \item La información crece más rápido de lo que se alcanza a leer: CISA publicó \alert{506} avisos de sistemas de control industrial en 2025, frente a 224 en 2019.
+  \item Las palabras clave fallan con tecnologías nuevas y con avisos que no usan el vocabulario del sector.
+  \item Filtro estricto: se pierden documentos. Filtro permisivo: alertas que nadie lee.
+  \item Una misma resolución puede ser clave para una empresa de redes y poco útil para un generador.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}
+\vspace{2pt}
+\centering
+\begin{tikzpicture}[
+    fuente/.style={draw=azul!70, fill=fondo, rounded corners=2pt, text width=2.3cm, align=center, font=\scriptsize, minimum height=7mm},
+    perfil/.style={draw=acento, fill=white, rounded corners=2pt, text width=1.55cm, align=center, font=\scriptsize, minimum height=7mm},
+    flecha/.style={-{Stealth[length=1.6mm]}, semithick, color=gris}]
+  \node[fuente] (n) {Normativa\\CREG y CNO};
+  \node[fuente, below=1.5mm of n] (a) {Artículos\\revistas, arXiv, OpenAlex};
+  \node[fuente, below=1.5mm of a] (c) {Avisos de ciberseguridad\\CISA (ICS)};
+  \node[perfil, right=7mm of n, yshift=-2mm] (pa) {¿Le sirve a\\\textbf{A} (redes)?};
+  \node[perfil, right=7mm of c, yshift=2mm] (pb) {¿Le sirve a\\\textbf{B} (plantas)?};
+  \foreach \x in {n,a,c} {\draw[flecha] (\x.east) -- (pa.west); \draw[flecha] (\x.east) -- (pb.west);}
+\end{tikzpicture}
+\end{minipage}
+
+\vspace{6pt}
+\begin{mensaje}
+Lo tratamos como \textbf{filtrado por perfil}: el perfil de la empresa es una entrada explícita, y el mismo documento se juzga frente a perfiles distintos.
+\end{mensaje}
+\end{frame}
+
+%% =====================================================================
+%% 3. Objetivo y propuesta
+%% =====================================================================
+\begin{frame}{Objetivo: un agente local que lee, califica y avisa}
+\begin{minipage}[t]{0.53\linewidth}\vspace{0pt}
+\small
+Construir y evaluar un agente con un \alert{LLM local}: pesos abiertos, a lo sumo 8.000 millones de parámetros, en el PC del equipo (GPU de 4\,GB), sin APIs externas.
+
+\smallskip
+Para cada documento y perfil produce \textbf{seis salidas}:
+\begin{enumerate}
+  \item relevancia de 1 a 5, con un umbral de decisión;
+  \item áreas de la taxonomía;
+  \item proyectos de la empresa a los que afecta;
+  \item tipo de hallazgo;
+  \item justificación con fragmentos literales;
+  \item decisión: \textbf{aceptar}, \textbf{descartar} o \textbf{escalar} a una persona.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.43\linewidth}\vspace{0pt}
+\begin{tarjeta}{Tres modos de uso}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Vigilancia continua}: fuentes en lista blanca, presupuesto de páginas por semana.
+  \item \textbf{Notificación} por correo al responsable del proyecto.
+  \item \textbf{Consulta bajo demanda}: un archivo o un enlace.
+\end{itemize}
+\end{tarjeta}
+\vspace{4pt}
+\begin{tarjeta}{Cómo se evalúa}
+\footnotesize
+Contra \textbf{seis líneas base}, sobre \textbf{600 documentos anotados a mano} para dos perfiles contrastantes, y en una simulación de 12 semanas de vigilancia.
+\end{tarjeta}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 4. Perfiles
+%% =====================================================================
+\begin{frame}{Dos perfiles de empresa, ficticios y congelados}
+\begin{minipage}[t]{0.50\linewidth}\vspace{0pt}
+\begin{tarjeta}{Perfil A: redes}
+\footnotesize Transmisión y distribución. Tiene subestaciones y redes; no tiene plantas.
+\begin{itemize}
+  \item \textbf{A1}: digitalizar subestaciones (IEC 61850, relés digitales, telecontrol).
+  \item \textbf{A2}: medición inteligente (AMI) y reducción de pérdidas.
+\end{itemize}
+\end{tarjeta}
+\vspace{3pt}
+\begin{tarjeta}{Perfil B: plantas}
+\footnotesize Generador con un parque solar con baterías y un proyecto eólico; sin redes de distribución.
+\begin{itemize}
+  \item \textbf{B1}: solar con baterías.
+  \item \textbf{B2}: eólico.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}
+\footnotesize
+\centering
+\begin{tabular}{@{}lcc@{}}
+  \toprule
+  Área de la taxonomía & A & B \\
+  \midrule
+  T1 Generación y renovables & -- & \alert{P} \\
+  T2 Transmisión, distribución y redes & \alert{P} & S \\
+  T3 Almacenamiento & S & \alert{P} \\
+  T4 Ciberseguridad OT e ICS & \alert{P} & S \\
+  T5 Operación, digitalización y mant. & \alert{P} & S \\
+  T6 Regulación y mercado & S & \alert{P} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\raggedright
+P: prioritaria (peso 1). S: secundaria (0,5). --: sin interés (0).
+
+\vspace{3pt}
+Tipos de hallazgo: cambio regulatorio, oportunidad, vulnerabilidad o amenaza, resultado de investigación y nueva tecnología.
+
+\vspace{3pt}
+Regla corta para recordar: \textbf{A = redes, B = plantas}.
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 5. Preguntas de investigación
+%% =====================================================================
+\begin{frame}{Preguntas de investigación}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\color{azul}\bfseries}l Y L{4.4cm}@{}}
+  \toprule
+  & \textbf{Pregunta} & \textbf{Cómo se mide} \\
+  \midrule
+  PI1 & ¿Cómo se comparan las líneas base (palabras clave, clasificadores supervisados, similitud semántica) con el agente condicionado por el perfil, con pocos datos anotados? &
+  \footnotesize F1, AUC-PR, $\kappa$ y ECE en test; McNemar entre pares de enfoques \\
+  PI2 & ¿Cambian las decisiones en la dirección correcta cuando cambia el perfil, en los documentos cuya relevancia depende del perfil? &
+  \footnotesize \% de documentos sensibles en los que acierta en A y en B \\
+  PI3 & En vigilancia continua, ¿encuentra los relevantes con un costo de páginas razonable, avisa al responsable correcto y con justificaciones fieles? &
+  \footnotesize Simulación de 12 semanas: exhaustividad, páginas por hallazgo, responsable, fidelidad \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\begin{mensaje}
+\small \textbf{Documento sensible}: relevante para un perfil y no para el otro. \textbf{Relevante}: nota 4 o 5.
+\end{mensaje}
+\end{frame}
+
+%% =====================================================================
+%% 6. Corpus
+%% =====================================================================
+\begin{frame}{Datos: un corpus de 17.509 documentos públicos}
+\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrl@{}}
+  \toprule
+  Fuente & Docs. & Qué es \\
+  \midrule
+  CREG & 3.074 & resoluciones y circulares \\
+  CNO & 281 & acuerdos técnicos \\
+  Revistas (Colombia) & 3.312 & DYNA, Ing. e Inv., Energética \\
+  arXiv & 4.769 & resúmenes 2023--2026 \\
+  OpenAlex & 2.123 & trabajos con resumen \\
+  CISA & 3.950 & avisos ICS (980 de Energy) \\
+  \midrule
+  \textbf{Total} & \textbf{17.509} & 7.046 en español \\
+  \bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\footnotesize ATT\&CK for ICS: 149 pasajes como base de conocimiento (no se clasifica).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}\vspace{0pt}
+\footnotesize
+\begin{itemize}
+  \item Normativa para regulación y operación; artículos para innovación; avisos para ciberseguridad.
+  \item CISA es de EE.\,UU.: Colombia no publica avisos equivalentes en texto, y el 94,1\,\% de los avisos que indican países dice que el equipo se usa en todo el mundo.
+  \item La normativa de gas se conserva como \alert{negativo difícil}: usa el mismo vocabulario regulatorio.
+  \item Hay 3.074 actos de la CREG, frente a 1.120 en la propuesta.
+\end{itemize}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 7. Muestra, anotación y acuerdo
+%% =====================================================================
+\begin{frame}{Muestra anotada a mano, acuerdo y oro}
+\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}
+\small
+\begin{itemize}
+  \item \textbf{600 documentos} estratificados por fuente: 250 sensibles, 175 altos y 175 bajos. Cada uno guarda su peso de inclusión: las métricas se ponderan.
+  \item \textbf{Dev} 180 (incluye el piloto de 60) y \textbf{test} 420.
+  \item \textbf{Lote dirigido de 108} candidatos sensibles, anotados por una persona: con él hay \alert{157 sensibles} (66 de test + 91), por encima de la meta de 140.
+  \item Escala de 1 a 5 con una pregunta de fondo: \emph{¿a quién de la empresa se le reenvía?} Cada documento lo anotan dos personas.
+  \item Piloto con la guía v1: acuerdo muy bajo $\rightarrow$ \textbf{guía v2}.
+  \item \textbf{Oro}: consenso o mediana. Test: 35 relevantes en A y 45 en B, 100\,\% humano.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}\vspace{0pt}
+\small\centering
+Acuerdo \textbf{antes} del consenso\\[2pt]
+\begin{tabular}{@{}lccc@{}}
+  \toprule
+   & Piloto & Dev & Test \\
+   & (v1) & (v2) & (v2) \\
+  \midrule
+  $\kappa$ binario A & 0,10 & 0,48 & 0,49 \\
+  $\kappa$ binario B & 0,24 & 0,43 & 0,59 \\
+  $\alpha$ ordinal A & 0,55 & 0,77 & 0,80 \\
+  $\alpha$ ordinal B & 0,60 & 0,73 & 0,77 \\
+  \bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\raggedright\footnotesize
+La escala 1--5 tiene buen acuerdo; el desacuerdo está en el corte entre 3 y 4.
+
+\vspace{3pt}
+\textbf{Etiquetas de Claude, siempre aparte}: 200 extra para entrenar líneas base; 280 de test solo como control ($\kappa$ de 0,87 y 0,85 frente al oro).
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 8. Enfoques comparados
+%% =====================================================================
+\begin{frame}{Enfoques comparados}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}l Y l L{3.9cm}@{}}
+  \toprule
+  Enfoque & Qué es & Perfil & Entrenamiento \\
+  \midrule
+  E1 léxico & Términos por área y proyecto, en español e inglés & lo recibe & ninguno \\
+  E2 TF-IDF & Unigramas y bigramas con regresión logística, un modelo por perfil & lo aprende & 14.393 docs. con etiquetas débiles de metadatos \\
+  E3 semántico & \texttt{multilingual-e5-base}: documento frente a la descripción de cada área & lo recibe & ninguno \\
+  \midrule
+  Reranker & \texttt{bge-reranker-v2-m3}, cross-encoder multilingüe & lo recibe & ninguno \\
+  SetFit & e5 ajustado de forma contrastiva + regresión logística & lo aprende & oro de dev + 507 etiquetas de Claude \\
+  XLM-R & \texttt{xlm-roberta-base} ajustado de punta a punta & lo aprende & igual que SetFit \\
+  \midrule
+  \ag{Agente (E4)} & Qwen3-8B en dos pasos: ficha sin perfil y nota por perfil & lo recibe & ninguno; el prompt se eligió en dev \\
+  \bottomrule
+\end{tabularx}
+
+\vfill
+\nota{Las líneas base fuertes (SetFit, XLM-R y el reranker) las pidió el profesor. SetFit y XLM-R caben en 4\,GB con los embeddings de palabras congelados, \emph{gradient checkpointing}, media precisión y textos de 256 tokens.}
+\end{frame}
+
+%% =====================================================================
+%% 9. El agente
+%% =====================================================================
+\begin{frame}{El agente: ficha sin perfil y nota por perfil}
+\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}
+\small
+\begin{itemize}
+  \item \textbf{Por qué dos pasos}: en el piloto, con el perfil en el prompt desde el inicio, casi todo aviso de CISA era ``equipo de redes'' para A y ``equipo de generación'' para B.
+  \item \textbf{Paso 1, ficha sin perfil}: alcance del documento (norma general, acto de otra empresa, aviso, investigación), tipo de equipo, áreas y tipo de hallazgo.
+  \item \textbf{Paso 2, nota por perfil}: perfil, escala, reglas de la guía, ficha y documento $\rightarrow$ JSON con nota, razón, destinatario, áreas, proyectos, tipo y fragmentos.
+  \item \textbf{Puntaje}: de los logprobs del dígito de la nota sale $p = P(4) + P(5)$. Los fragmentos se buscan literalmente en el texto; los que no aparecen se descartan.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}\vspace{0pt}
+\begin{tarjeta}{LLM local en 4 GB}
+\footnotesize
+\begin{itemize}
+  \item Qwen3-8B cuantizado a 4 bits (Q4\_K\_M), con \texttt{llama.cpp}.
+  \item Temperatura 0, salida JSON por esquema, razonamiento apagado.
+  \item 20 de 36 capas en la GPU (unos 3,7\,GB).
+  \item En dev: unos 9\,s por ficha y 44\,s por nota.
+\end{itemize}
+\end{tarjeta}
+\vspace{3pt}
+\begin{tarjeta}{Decisión con dos umbrales}
+\footnotesize
+Isotónica de dev sobre $p$. Acepta si $\hat p \ge t_{\mathrm{alto}}$, descarta si $\hat p \le t_{\mathrm{bajo}}$ y escala en el medio.
+\end{tarjeta}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 10. Arquitectura
+%% =====================================================================
+\begin{frame}{Arquitectura del agente (\texttt{v3\_qwen3})}
+\centering
+\begin{tikzpicture}[
+    node distance=6mm and 3.4mm,
+    caja/.style={draw=azul, rounded corners=2pt, align=center, text width=19.4mm, minimum height=14mm, inner sep=2pt, fill=fondo, font=\footnotesize},
+    dato/.style={draw=gris, dashed, rounded corners=2pt, align=center, text width=19.4mm, minimum height=10mm, inner sep=2pt, font=\scriptsize},
+    flecha/.style={-{Stealth[length=1.8mm]}, semithick, color=azul}]
+  \node[caja] (doc) {Documento\\(norma, artículo o aviso)};
+  \node[caja, right=of doc] (lec) {Lectura: encabezado y \emph{resuelve}, resumen o sumario};
+  \node[caja, right=of lec] (ficha) {\textbf{Paso 1}: ficha sin perfil};
+  \node[caja, right=of ficha] (nota) {\textbf{Paso 2}: nota 1--5 por perfil, en JSON};
+  \node[caja, right=of nota] (cal) {$p = P(4) + P(5)$\\isotónica de dev};
+  \node[caja, right=of cal, draw=acento, fill=acento!10] (dec) {Aceptar, escalar o descartar};
+  \node[dato, above=of doc] (vig) {Vigilancia: índice semanal, presupuesto};
+  \node[dato, above=of lec] (react) {Ablación ReAct: leer más, enlaces, ATT\&CK};
+  \node[dato, above=of nota, draw=acento] (perfil) {Perfil A o B: negocio, prioridades, proyectos};
+  \node[dato, above=of dec] (umb) {Umbrales $t_{\mathrm{bajo}}$ y $t_{\mathrm{alto}}$ de dev};
+  \node[dato, below=of doc] (cons) {Consulta bajo demanda: archivo o enlace};
+  \node[dato, below=of nota] (frag) {Razón, áreas, proyectos y fragmentos verificados};
+  \node[dato, below=of dec] (notif) {Correo al responsable del proyecto};
+  \draw[flecha] (doc) -- (lec);
+  \draw[flecha] (lec) -- (ficha);
+  \draw[flecha] (ficha) -- (nota);
+  \draw[flecha] (nota) -- (cal);
+  \draw[flecha] (cal) -- (dec);
+  \draw[flecha] (vig) -- (doc);
+  \draw[flecha] (cons) -- (doc);
+  \draw[flecha, dashed] (react) -- (lec);
+  \draw[flecha, color=acento] (perfil) -- (nota);
+  \draw[flecha] (umb) -- (dec);
+  \draw[flecha] (nota) -- (frag);
+  \draw[flecha] (dec) -- node[right, font=\tiny, align=left] {si acepta\\o escala} (notif);
+\end{tikzpicture}
+
+\vfill
+\raggedright\small
+Los umbrales minimizan $C = c_{\mathrm{FN}}\,\mathrm{FN} + c_{\mathrm{FP}}\,\mathrm{FP} + c_{\mathrm{H}}\,E$, con $c_{\mathrm{FN}} = 10$, $c_{\mathrm{FP}} = 3$ y $c_{\mathrm{H}} = 1$ ($E$: escalados), fijados antes de test. Quedaron $t_{\mathrm{bajo}}$\,/\,$t_{\mathrm{alto}}$ = 0,10\,/\,0,80 en A y 0,04\,/\,0,83 en B.
+\end{frame}
+
+%% =====================================================================
+%% 11. Configuración experimental
+%% =====================================================================
+\begin{frame}{Configuración experimental}
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{tarjeta}{Dev: 180 documentos (19 relevantes A, 17 B)}
+\footnotesize
+\begin{itemize}
+  \item Elegir la versión del prompt, calibrar, fijar umbrales y entrenar SetFit y XLM-R.
+  \item Regla fijada antes: una versión nueva reemplaza a la vigente solo si gana con McNemar $p < 0{,}05$ en un perfil sin empeorar el otro.
+  \item Ni más reglas, ni ejemplos en el prompt, ni paráfrasis pasaron esa regla: se congeló \texttt{v3\_qwen3}.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\begin{tarjeta}{Test: 420 documentos (35 relevantes A, 45 B)}
+\footnotesize
+\begin{itemize}
+  \item Evaluado \alert{una sola vez}, el 22 de noviembre, con agente, umbrales y costos congelados.
+  \item En el código, usar test exige un argumento explícito.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}
+
+\vspace{5pt}
+\small
+\begin{itemize}
+  \item \textbf{Métricas}: AUC-PR, F1, $\kappa$ y ECE; IC 95\,\% por bootstrap (1.000 remuestreos) y de Wilson; McNemar entre pares. Ponderadas por el peso de inclusión y sin ponderar.
+  \item \textbf{Hardware}: RTX 3050 Ti de 4\,GB, 16\,GB de RAM, Ryzen 7 5800H. El agente y las ablaciones en test tomaron unas 38\,h de PC, por tardes y noches, con una cola que se detiene y se reanuda.
+\end{itemize}
+\end{frame}
+
+%% =====================================================================
+%% 12. Demostración
+%% =====================================================================
+\begin{frame}{Demostración: el mismo agente, dos perfiles}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}Y C{2.6cm} C{2.6cm}@{}}
+  \toprule
+  Documento & Perfil A (redes) & Perfil B (plantas) \\
+  \midrule
+  Aviso de CISA \texttt{icsa-26-169-04}: RTU Schneider Electric EasyLogic T150 y Saitel DP, para control de subestaciones &
+  {\color{verde}\bfseries acepta} & {\color{rojo}\bfseries descarta} \\
+  Acuerdo CNO 2152: parámetros y modelos de control de plantas eólicas y solares &
+  {\color{rojo}\bfseries descarta} & {\color{verde}\bfseries acepta} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\begin{minipage}[t]{0.55\linewidth}\vspace{0pt}
+En el video se ve, en el front local:
+\begin{itemize}
+  \item una consulta con un enlace real, con A y B lado a lado;
+  \item lo que leyó el agente, con los fragmentos resaltados, y el correo al responsable;
+  \item vigilancia en vivo: subir un documento, detectarlo, evaluarlo y avisar;
+  \item la corrección humana y la simulación de 12 semanas.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}\vspace{0pt}
+\vspace{4pt}
+\begin{mensaje}
+\footnotesize Todo corre en el PC, con el LLM local. Los correos quedan en un buzón local: no sale nada a internet. Cerca de un minuto por documento y perfil.
+\end{mensaje}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 13. PI1: tabla principal
+%% =====================================================================
+\begin{frame}{PI1: el agente frente a las líneas base (test)}
+\small
+\centering
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{\hspace{14pt}}ccc@{}}
+  \toprule
+   & \multicolumn{3}{c}{Perfil A (redes)} & \multicolumn{3}{c}{Perfil B (plantas)} \\
+  \cmidrule(r{10pt}){2-4}\cmidrule(l){5-7}
+  Enfoque & F1 & AUC-PR & $p$ McNemar & F1 & AUC-PR & $p$ McNemar \\
+  \midrule
+  E1 léxico & 0,10 & 0,12 & <\,0,001 & 0,34 & 0,26 & 0,001 \\
+  E2 TF-IDF & 0,30 & 0,21 & <\,0,001 & 0,33 & 0,27 & <\,0,001 \\
+  E3 semántico & 0,04 & 0,11 & <\,0,001 & 0,45 & 0,38 & {\color{rojo}0,75} \\
+  Reranker & 0,19 & 0,12 & <\,0,001 & 0,35 & 0,25 & 0,006 \\
+  SetFit & 0,32 & 0,38 & {\color{rojo}0,12} & 0,28 & 0,29 & {\color{rojo}0,32} \\
+  XLM-R & 0,17 & 0,24 & <\,0,001 & 0,33 & 0,37 & 0,006 \\
+  \midrule
+  \ag{Agente (E4)} & \ag{0,73} & \ag{0,79} & -- & \ag{0,55} & \ag{0,63} & -- \\
+  \nota{IC 95\,\%} & \nota{[0,52; 0,87]} & \nota{[0,54; 0,93]} & & \nota{[0,32; 0,75]} & \nota{[0,41; 0,85]} & \\
+  \bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\raggedright\nota{420 documentos, ponderado por el peso de inclusión, umbrales de dev. $p$: McNemar sobre las decisiones (en rojo, $p \ge 0{,}05$).}
+
+\vspace{1pt}
+\begin{mensaje}
+\footnotesize El agente tiene el mejor F1 y AUC-PR en los dos perfiles. En A acierta más que todas con significancia, salvo SetFit. \textbf{En B no supera con significancia a E3 ni a SetFit}: la ventaja en F1 y AUC-PR no se traduce en más aciertos por decisión. Con 35 y 45 relevantes, los intervalos son anchos.
+\end{mensaje}
+\end{frame}
+
+%% =====================================================================
+%% 14. PI1: curvas y segundo punto de operación
+%% =====================================================================
+\begin{frame}{PI1: curvas de precisión y exhaustividad}
+\begin{minipage}[c]{0.62\linewidth}
+\centering
+\includegraphics[width=\linewidth]{pr_test.png}
+
+\nota{Test, sin ponderar. La línea gris es la proporción de relevantes.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\linewidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Sin ponderar} el agente sigue primero: AUC-PR de 0,62 en A y 0,80 en B. En B las líneas base quedan más cerca (SetFit 0,69 y E3 0,58).
+  \item \textbf{Exhaustividad $\ge$ 95\,\%} (umbral de dev): el agente encuentra todos los relevantes de test, con precisión de 0,09 en A y 0,13 en B. SetFit no la sostiene (0,47 y 0,48).
+  \item \textbf{Calibrado} desde antes de la isotónica: ECE de 0,03 y 0,04.
+  \item En dev, SetFit superaba al agente en B (0,82 frente a 0,73). No leemos ese cambio como real.
+\end{itemize}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 15. PI2
+%% =====================================================================
+\begin{frame}{PI2: ¿la decisión cambia en la dirección correcta?}
+\begin{minipage}[c]{0.55\linewidth}
+\centering
+\includegraphics[width=\linewidth]{pi2_test.png}
+
+\nota{157 sensibles (con el lote dirigido). Azul: por decisión; naranja: por orden. IC 95\,\% de Wilson.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.42\linewidth}
+\footnotesize\centering
+\begin{tabular}{@{}lcc@{}}
+  \toprule
+  \% por decisión & 66 de test & 157 \\
+  \midrule
+  \ag{Agente} & \ag{68} & \ag{69} \\
+  SetFit & 47 & 60 \\
+  E1 léxico & 42 & 44 \\
+  Agente sin perfil & 14 & 15 \\
+  \bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\raggedright
+\begin{itemize}
+  \item Por orden (el puntaje es mayor en el perfil correcto), el agente llega al \alert{92\,\%}.
+  \item IC del agente con 157: 62--76\,\%.
+  \item E1, E3 y el reranker ordenan bien (82--85\,\%) pero deciden mal (24--44\,\%): su umbral no convierte la diferencia en decisiones.
+\end{itemize}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 16. Ablaciones
+%% =====================================================================
+\begin{frame}{Ablaciones: el perfil es lo que más aporta}
+\small\centering
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lccccc@{}}
+  \toprule
+   & \multicolumn{2}{c}{F1 / AUC-PR} & PI2 & \multicolumn{2}{c}{Páginas por doc.} \\
+  \cmidrule(lr){2-3}\cmidrule(lr){5-6}
+  Variante & A & B & por decisión & A & B \\
+  \midrule
+  \ag{Agente completo (sin ReAct)} & \ag{0,73 / 0,79} & 0,55 / 0,63 & \ag{68\,\%} & 1,00 & 1,00 \\
+  Sin perfil & 0,45 / 0,62 & 0,35 / 0,31 & 14\,\% & 1,00 & 1,00 \\
+  Solo título y resumen & 0,57 / 0,70 & 0,57 / 0,62 & 64\,\% & 1,00 & 1,00 \\
+  Con ReAct (herramientas) & 0,49 / 0,59 & 0,56 / 0,67 & 67\,\% & 1,50 & 1,48 \\
+  \bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\raggedright\nota{Test, 420 documentos, ponderado; PI2 sobre los 66 sensibles de test.}
+
+\vspace{4pt}
+\begin{itemize}
+  \item \textbf{Sin perfil} todo cae, y PI2 baja de 68\,\% a 14\,\% (McNemar: $p < 0{,}001$ en A y $p = 0{,}034$ en B).
+  \item \textbf{ReAct no mejora}: en A el F1 baja a 0,49 ($p < 0{,}001$), en B queda casi igual ($p = 0{,}052$) y cuesta 50\,\% más de páginas.
+  \item \textbf{ATT\&CK no aporta}: en los 132 avisos de CISA o de T4, con ATT\&CK el F1 de A cae de 0,77 a 0,40.
+  \item \textbf{Solo título y resumen} empeora A ($p = 0{,}003$) y deja B igual.
+\end{itemize}
+\end{frame}
+
+%% =====================================================================
+%% 17. Calibración y escalamiento
+%% =====================================================================
+\begin{frame}{Calibración y escalamiento por costo}
+\begin{minipage}[c]{0.50\linewidth}
+\centering
+\includegraphics[width=\linewidth]{confiabilidad_test.png}
+
+\nota{Confiabilidad en test. Naranja: antes de calibrar; azul: con la isotónica de dev.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.47\linewidth}
+\footnotesize\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcc@{}}
+  \toprule
+  Test, con lo fijado en dev & A & B \\
+  \midrule
+  ECE antes $\rightarrow$ después & 0,05 $\rightarrow$ 0,05 & 0,07 $\rightarrow$ 0,02 \\
+  Escalados & 6\,\% & 10\,\% \\
+  Exhaustividad* & 86\,\% & 87\,\% \\
+  Precisión de lo aceptado & 0,68 & 0,86 \\
+  \bottomrule
+\end{tabular}
+
+\raggedright\scriptsize *Aceptados más escalados.
+
+\vspace{4pt}
+\begin{mensaje}
+\footnotesize Escalando entre el 6 y el 10\,\% de los documentos a una persona se recupera el 86--87\,\% de los relevantes.
+\end{mensaje}
+
+\vspace{2pt}
+\raggedright\footnotesize
+En B el resultado es casi igual al de dev. En A la curva es frágil: salió de solo 19 relevantes de dev.
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 18. PI3: nivel 2
+%% =====================================================================
+\begin{frame}{PI3: vigilancia continua (12 semanas simuladas)}
+\footnotesize
+Del 6 de julio al 27 de septiembre de 2026, sobre una copia local de las fuentes, con 40 páginas por perfil y semana. \textbf{El agente elige las fuentes} frente a un \textbf{recorrido fijo} que las revisa todas. Referencia: pool de 230 documentos (25 relevantes para A y 35 para B), calificado por dos revisores Claude (autorizado) y 29 con nota humana.
+
+\vspace{3pt}
+\centering
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lcccc@{}}
+  \toprule
+   & \multicolumn{2}{c}{El agente elige} & \multicolumn{2}{c}{Recorrido fijo} \\
+  \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+   & A & B & A & B \\
+  \midrule
+  Exhaustividad frente al pool & 56\,\% (14/25) & {\color{rojo}\bfseries 23\,\% (8/35)} & 64\,\% (16/25) & 74\,\% (26/35) \\
+  Páginas por hallazgo relevante & 20,07 & 37,75 & 20,56 & 12,65 \\
+  Responsable correcto & 85\,\% & 100\,\% & 71\,\% & 93\,\% \\
+  Precisión de lo notificado & 22\,\% & 20\,\% & 22\,\% & 37\,\% \\
+  Alertas por semana (media) & 5,33 & 3,42 & 6,08 & 5,83 \\
+  \bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\raggedright
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{mensaje}
+\footnotesize Cuando el agente elige dónde buscar, en B deja de revisar las fuentes donde estaban la mayoría de los relevantes. En A cuesta lo mismo que el fijo.
+\end{mensaje}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\footnotesize
+\textbf{Fidelidad} (100 decisiones, dos revisores LLM): 91\,\% de justificaciones fieles ($\kappa$ 0,86); fragmentos que sustentan, 81\,\% ($\kappa$ 0,22). El 86--88\,\% de los fragmentos aparece tal cual. RAGAS: 85\,\% en las fieles y 52\,\% en las no fieles.
+\end{minipage}
+
+\end{frame}
+
+%% =====================================================================
+%% 19. Análisis de errores
+%% =====================================================================
+\begin{frame}{Análisis de errores en test}
+\begin{minipage}[t]{0.45\linewidth}\vspace{0pt}
+\footnotesize
+59 errores en 420 documentos (A: 8 FN y 18 FP; B: 10 FN y 23 FP). Analizamos 50, con una causa cada uno.
+
+\vspace{3pt}
+\centering
+\begin{tabular}{@{}lr@{}}
+  \toprule
+  Causa & Errores \\
+  \midrule
+  Investigación sobrestimada & 11 \\
+  Normativa sobrestimada & 9 \\
+  CISA: equipo mal clasificado & 7 \\
+  Norma aplicable subestimada & 7 \\
+  Umbral de A: nota 3 aceptada & 6 \\
+  Etiqueta dudosa & 4 \\
+  Perfil confundido & 3 \\
+  Documento aplicable subestimado & 3 \\
+  \bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\linewidth}\vspace{0pt}
+\small
+\begin{itemize}
+  \item \textbf{Entiende el tema, no siempre a quién le sirve.} Casi todo está en el corte entre 3 y 4, el mismo en el que más discrepan las personas. Solo 8 de 59 errores saltan tres puntos o más.
+  \item \textbf{El área prioritaria arrastra la nota}: ``T6 es prioritaria'' basta para un 4 en B, aunque sea un taller o un reglamento interno.
+  \item \textbf{En CISA, el cuello de botella es la ficha}: los avisos no dicen dónde se usa el equipo y un modelo de 8B adivina.
+  \item \textbf{Normas que sí aplican, subestimadas}: un acuerdo del CNO de protecciones obliga al operador de red, pero el agente lee ``generación''.
+\end{itemize}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 20. Limitaciones y ética
+%% =====================================================================
+\begin{frame}{Limitaciones y consideraciones éticas}
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{tarjeta}{Limitaciones}
+\footnotesize
+\begin{itemize}
+  \item Pocos relevantes (35 y 45 en test): intervalos anchos.
+  \item Acuerdo humano moderado ($\kappa$ de 0,49 y 0,59): pone un techo, sobre todo entre 3 y 4.
+  \item El pool y la fidelidad del nivel 2 usan revisores LLM: las cifras de PI3 dependen de ellos.
+  \item Lote dirigido no aleatorio, anotado por una persona.
+  \item De la normativa larga solo se leen el encabezado y la parte resolutiva.
+  \item Las reglas del prompt están pensadas para A y B.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+\begin{tarjeta}{Ética}
+\footnotesize
+\begin{itemize}
+  \item Un LLM no pone etiquetas de la evaluación: el oro de dev y de test es 100\,\% humano. Las excepciones fueron aprobadas, van en archivos aparte y se declaran.
+  \item Sesgo del juez LLM: dos revisores de modelos distintos, y Claude medido contra el oro.
+  \item Datos públicos, con la licencia de cada fuente documentada; perfiles ficticios con correos de prueba.
+  \item Todo corre en local: lo que se consulta no sale del equipo.
+  \item En alertas de seguridad el agente es un apoyo: escala lo dudoso y cita fragmentos para verificar.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 21. Conclusiones y trabajo futuro
+%% =====================================================================
+\begin{frame}{Conclusiones y trabajo futuro}
+\begin{minipage}[t]{0.58\linewidth}\vspace{0pt}
+\small
+\begin{itemize}
+  \item \textbf{PI1}: el agente es el mejor en los dos perfiles (F1 0,73 en A y 0,55 en B, frente a un máximo de 0,32 y 0,45). En B no supera con significancia a E3 ni a SetFit.
+  \item \textbf{PI2}: cambia en la dirección correcta en el 68\,\% de los sensibles de test (69\,\% con el lote dirigido); ninguna línea base pasa del 60\,\%.
+  \item \textbf{PI3}: con el recorrido fijo encuentra el 64\,\% y el 74\,\% de los relevantes y el 91\,\% de las justificaciones es fiel; cuando elige las fuentes, B cae al 23\,\%.
+  \item \textbf{El perfil explícito} es lo que más aporta. ReAct, ATT\&CK, los ejemplos y las reglas extra no mejoraron.
+  \item \textbf{Viable en local}: GPU de 4\,GB, cerca de un minuto por documento y perfil.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.38\linewidth}\vspace{0pt}
+\begin{tarjeta}{Trabajo futuro}
+\footnotesize
+\begin{itemize}
+  \item Darle a la ficha un catálogo de dónde se usa cada equipo de CISA.
+  \item Separar la prioridad del área de la regla de reenvío.
+  \item Calibrar el umbral de A con más relevantes.
+  \item Mejorar la elección de fuentes en la vigilancia.
+  \item Probar el razonamiento de Qwen3 con más cómputo y revisar a mano parte del pool.
+\end{itemize}
+\end{tarjeta}
+\end{minipage}
+\end{frame}
+
+%% =====================================================================
+%% 22. Cierre
+%% =====================================================================
+\begin{frame}{Gracias}
+\begin{minipage}[t]{0.58\linewidth}\vspace{0pt}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}>{\bfseries\color{azul}}l l@{}}
+  Repositorio & \pendiente{enlace} \\
+  Video & \pendiente{enlace de YouTube} \\
+  Datos (.zip) & \pendiente{enlace} \\
+\end{tabular}
+
+\vspace{6pt}
+\small
+En el repositorio están el código (paquete \texttt{vigilancia/}), la guía de anotación, los perfiles, el artículo y los notebooks 01 a 05, que regeneran tablas y figuras desde las predicciones congeladas, sin el LLM.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.38\linewidth}\vspace{0pt}
+\begin{tarjeta}{Equipo}
+\small
+Shaiel Mateo Jiménez Posada\\
+Santiago Gomez Ordoñez\\
+Wilson Andres Benavides Castro
+
+\vspace{4pt}
+\footnotesize ISIS-4221 PLN, Uniandes, 2026-2\\
+Profesores: Rubén Francisco Manrique y Sandra Rueda
+\end{tarjeta}
+\end{minipage}
+\label{ultima}
+\end{frame}
+
+\end{document}

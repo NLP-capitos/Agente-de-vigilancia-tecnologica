@@ -1,5 +1,4 @@
-"""
-E1 — palabras clave por área, derivadas del perfil (perfiles/lexico.yaml).
+"""E1 — palabras clave por área, derivadas del perfil (perfiles/lexico.yaml).
 
 Puntaje de un área: log(1 + coincidencias en el título × 3 + coincidencias por cada 1.000 palabras del
 texto). Se usa la densidad y no el conteo para que la normativa larga no gane solo por longitud.
@@ -27,12 +26,29 @@ UMBRAL_PROYECTO = 2
 
 
 def normalizar(s):
+    """Pasa a minúsculas y quita tildes y diéresis ('Energía Eléctrica' -> 'energia electrica').
+
+    Args:
+        s: texto (o cualquier valor, que se convierte a texto).
+
+    Returns:
+        str: el texto normalizado.
+    """
     s = unicodedata.normalize("NFKD", str(s).lower())
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
 def patron(terminos):
-    """Un regex por lista de términos: inicio de palabra; completos si tienen 4 letras o menos."""
+    """Un regex por lista de términos: inicio de palabra; completos si tienen 4 letras o menos.
+
+    Los términos van normalizados y de más largo a más corto; un espacio en el término acepta cualquier espacio.
+
+    Args:
+        terminos: lista de palabras o frases.
+
+    Returns:
+        re.Pattern: el patrón compilado con todos los términos.
+    """
     partes = []
     for t in sorted({normalizar(t) for t in terminos}, key=len, reverse=True):
         p = r"\b" + re.escape(t).replace(r"\ ", r"\s+")
@@ -41,7 +57,19 @@ def patron(terminos):
 
 
 class Lexico:
+    """Léxico de E1 ya compilado: un regex por área y uno por proyecto.
+
+    Attributes:
+        areas: dict área (T1–T6) -> regex con sus términos en español e inglés.
+        proyectos: dict proyecto (A1, A2, B1, B2) -> regex con sus términos.
+    """
+
     def __init__(self, ruta=pf.DIR_PERFILES / "lexico.yaml"):
+        """Lee el léxico y compila los patrones.
+
+        Args:
+            ruta: el YAML del léxico (por defecto perfiles/lexico.yaml).
+        """
         with open(ruta, encoding="utf-8") as f:
             lex = yaml.safe_load(f)
         self.areas = {a: patron(v.get("es", []) + v.get("en", [])) for a, v in lex["areas"].items()}
@@ -49,9 +77,32 @@ class Lexico:
 
     @staticmethod
     def _cuenta(rx, titulo, texto, n):
+        """Coincidencias de un área: las del título valen 3; las del texto, por cada 1.000 palabras.
+
+        La densidad se calcula sobre al menos 200 palabras, para que un texto corto no la infle.
+
+        Args:
+            rx: el regex del área.
+            titulo: título normalizado.
+            texto: texto normalizado (ya recortado a MAX_PALABRAS).
+            n: número de palabras del texto.
+
+        Returns:
+            float: coincidencias del título × 3 + coincidencias por cada 1.000 palabras del texto.
+        """
         return len(rx.findall(titulo)) * 3 + len(rx.findall(texto)) * 1000 / max(n, 200)
 
     def puntajes(self, titulo, texto):
+        """Puntajes de un documento por área (sin perfil) y por proyecto.
+
+        Args:
+            titulo: título del documento.
+            texto: texto del documento; se leen sus primeras MAX_PALABRAS palabras.
+
+        Returns:
+            tuple[dict, dict]: área -> log(1 + coincidencias ponderadas) y proyecto -> coincidencias del título ×
+            UMBRAL_PROYECTO + coincidencias del texto.
+        """
         titulo = normalizar(titulo)
         palabras = normalizar(texto).split()[:MAX_PALABRAS]
         texto, n = " ".join(palabras), len(palabras)
@@ -62,7 +113,18 @@ class Lexico:
 
 
 def puntuar(corpus, perfiles=None, lexico=None):
-    """DataFrame con doc_id, e1_<área> (sin perfil), e1_<perfil> y los proyectos con coincidencias."""
+    """DataFrame con doc_id, e1_<área> (sin perfil), e1_<perfil> y los proyectos con coincidencias.
+
+    Un proyecto entra en proyectos_<perfil> si llega a UMBRAL_PROYECTO y alguna de sus áreas pasa UMBRAL_AREA.
+
+    Args:
+        corpus: documentos con doc_id, titulo y texto.
+        perfiles: perfiles cargados (dict de perfiles.todos); por defecto, A y B.
+        lexico: un Lexico; por defecto, el de perfiles/lexico.yaml.
+
+    Returns:
+        pd.DataFrame: una fila por documento.
+    """
     perfiles = perfiles or pf.todos()
     lexico = lexico or Lexico()
     filas = []
@@ -79,6 +141,16 @@ def puntuar(corpus, perfiles=None, lexico=None):
 
 
 def registros(puntajes, perfiles=None):
+    """Pasa los puntajes de E1 al formato común de predicción.
+
+    Args:
+        puntajes: el DataFrame de `puntuar`.
+        perfiles: perfiles cargados; por defecto, A y B.
+
+    Yields:
+        dict: una línea por (documento, perfil) con score = e1_<perfil>, las áreas que pasan UMBRAL_AREA y los
+        proyectos del perfil.
+    """
     perfiles = perfiles or pf.todos()
     for fila in puntajes.to_dict("records"):
         areas = [a for a in pf.AREAS if fila[f"e1_{a}"] >= UMBRAL_AREA]
@@ -88,6 +160,7 @@ def registros(puntajes, perfiles=None):
 
 
 def main():
+    """Puntúa el corpus con E1 y escribe el JSONL y <out>.areas.parquet (este sin las columnas de proyectos)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/corpus.parquet")
     ap.add_argument("--out", default="predicciones/e1.jsonl")

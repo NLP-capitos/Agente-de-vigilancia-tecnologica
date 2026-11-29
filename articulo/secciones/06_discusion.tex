@@ -1,0 +1,92 @@
+%% 6. Discusión: análisis de errores (dev y test), lectura de resultados, limitaciones,
+%% consideraciones éticas y desviaciones.
+%% Errores de dev: reportes/errores_dev.md. Errores de test: reportes/test/errores_test.md (25 nov 2026).
+\section{Discusión}
+\label{sec:discusion}
+
+\subsection{Análisis de errores}
+\label{sec:errores}
+
+\paragraph{Dev.} Con el umbral de F1 máximo, el agente cometió 9 falsos negativos (FN) y 8 falsos positivos (FP) en A, y 3 FN y 9 FP en B. Tres patrones explicaban casi todo. Primero, en CISA la ficha clasificaba mal el equipo (7 de los 12 FN): equipos de red o de subestación (teleprotección, multiplexores, switches) y un controlador eólico quedaban como ``automatización genérica'', ``otro sector'' o ``generación renovable'', y la nota heredaba el error; el aviso casi nunca dice dónde se usa el equipo. Segundo, la normativa general o de otra empresa se sobrestimaba (9 de los 17 FP, sobre todo de la CREG). Tercero, los procedimientos del CNO que obligan a la vez a plantas y a activos de transmisión se subestimaban en A: el agente leía ``plantas de generación'' y descartaba.
+
+\paragraph{Test.} Con el umbral congelado hay 59 errores en los 420 documentos: 8 FN y 18 FP en A, y 10 FN y 23 FP en B. Analizamos 50, sorteados con semilla fija en proporción al perfil, al tipo de error y a la fuente, y le asignamos a cada uno una sola causa, la que decide el error (Tabla~\ref{tab:errores}). Los tres patrones de dev siguen, y aparecen dos nuevos.
+
+\begin{table}[t]
+  \caption{Causas de 50 errores del agente en test, por perfil y tipo de error (reportes/test/errores\_test.md). Entre paréntesis, los errores analizados en cada grupo.}
+  \label{tab:errores}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}L{3.1cm}ccccc@{}}
+    \toprule
+     & \multicolumn{2}{c}{Perfil A} & \multicolumn{2}{c}{Perfil B} & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Causa & FN (7) & FP (15) & FN (8) & FP (20) & Total \\
+    \midrule
+    Investigación sobrestimada & 0 & 4 & 0 & 7 & 11 \\
+    Normativa sobrestimada & 0 & 0 & 0 & 9 & 9 \\
+    CISA: equipo mal clasificado & 1 & 5 & 1 & 0 & 7 \\
+    Norma aplicable subestimada & 4 & 0 & 3 & 0 & 7 \\
+    Umbral: nota 3 aceptada & 0 & 6 & 0 & 0 & 6 \\
+    Etiqueta dudosa & 0 & 0 & 2 & 2 & 4 \\
+    Perfil confundido & 1 & 0 & 0 & 2 & 3 \\
+    Documento aplicable subestimado & 1 & 0 & 2 & 0 & 3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{El agente entiende el tema, pero no siempre a quién le sirve.} Casi todos los errores están en la línea entre 3 y 4, la misma en la que más discrepan las personas. Los FN tienen nota 2 o 3, y 23 de los 41 FP tienen 4. Los saltos de tres puntos o más son solo 8 de 59: cuatro avisos de CISA con la ficha equivocada y cuatro normas en B.
+  \item \textbf{El área prioritaria arrastra la nota.} ``T6 es prioritaria'' (B) o ``T4 es prioritaria'' (A) bastan para un 4, aunque el documento sea un taller, un reglamento interno o una revisión académica. Pasa en buena parte de los 9 FP de normativa en B, como una circular de la CREG sobre un taller del gestor de datos de medición avanzada, que es negocio de A. En 35 de los 59 errores, en las dos direcciones, la razón dice que el documento no menciona directamente un proyecto, así que esa frase no explica la nota: la justificación describe bien el documento, pero no la decisión.
+  \item \textbf{En CISA, el cuello de botella es la ficha.} De los 9 avisos de la muestra, 7 fallan por clasificar mal el equipo, ahora en las dos direcciones: un sistema de automatización de edificios queda como ``redes eléctricas'' con nota 5 para A, y un software de gestión de equipos de subestación queda como ``otro sector''. Son avisos de pocas líneas que no dicen dónde se usa el producto, y un modelo de 8B adivina.
+  \item \textbf{Normas que sí aplican, subestimadas.} Es la causa principal de los FN (4 de 7 en A y 3 de 8 en B). Reaparece la familia de acuerdos del CNO de dev: un acuerdo sobre las protecciones para conectar generación a la red obliga al operador de red, pero el agente lee ``generación'' y le da 3 en A.
+  \item \textbf{Nuevo en test: investigación sobrestimada} (11 de 50). Son artículos de laboratorio o teóricos sobre baterías y solar que reciben 4 en B solo porque tocan un área prioritaria, como un banco de pruebas de celdas de la batería de un automóvil, y artículos generales de ciberseguridad industrial en A.
+  \item \textbf{Nuevo en test: el umbral de A.} 6 de los 15 FP de A son documentos a los que el agente mismo puso 3. En dev, $P(4) + P(5)$ era casi cero en la mayoría de los documentos para A, y el umbral de F1 máximo quedó equivalente a $p \ge 0{,}02$ antes de calibrar; en test, esa poca masa en 4 basta para aceptar.
+  \item \textbf{Etiquetas dudosas.} 4 de los 50 (8\%) tienen una nota del oro discutible según la guía, todas en B y en la línea entre 3 y 4: dos artículos casi iguales sobre el seguimiento del punto de máxima potencia de un panel solar tienen oro 4 y 3. Aun descontándolos, el agente causa la gran mayoría de los errores.
+\end{itemize}
+
+\subsection{Lectura de los resultados}
+\label{sec:lectura}
+
+\paragraph{El perfil explícito es lo que hace funcionar al agente.} Es la conclusión más clara de las ablaciones: sin el perfil, el F1 en test cae de 0,73 a 0,45 en A y de 0,55 a 0,35 en B, y PI2 por decisión cae de 68\% a 14\%. El agente usa el perfil, no solo el tema. Esto responde al vacío que motivó el proyecto: un sistema en el que el perfil es una entrada y el mismo documento se juzga frente a perfiles distintos. Separar la ficha sin perfil redujo el sesgo que observamos en el piloto, cuando el perfil hacía que el modelo leyera cada equipo como propio, pero la ficha es también el punto débil en CISA.
+
+\paragraph{Más reglas no ayudaron.} Con un modelo de 8B, las versiones con más reglas (v5, v6 y v10) o con ejemplos parecidos en el prompt (v9) no mejoraron a v3 en dev; los ejemplos anclaban la nota al ejemplo y producían más falsas alarmas en A, en línea con lo que se sabe de la inestabilidad de los ejemplos en el prompt~\cite{zhao2021calibrate}. Las cuatro paráfrasis tampoco superaron a la original. Los errores de test se concentran en aplicar la regla de reenvío, que es justo donde las personas tienen menos acuerdo.
+
+\paragraph{La agencia no ayudó.} Al evaluar documentos sueltos, ReAct cuesta un 50\% más de páginas y empeora A; en dev no usó ninguna herramienta en más de la mitad de las evaluaciones, y ATT\&CK tampoco aporta. En la vigilancia continua, darle al agente la decisión de qué fuentes revisar no bajó el costo por hallazgo en A y perdió la mayoría de los relevantes de B (23\% frente a 74\% del recorrido fijo). Con este modelo y este presupuesto, la parte que funciona es la evaluación condicionada al perfil; la planificación de la búsqueda necesita más trabajo.
+
+\paragraph{A y B.} En dev, A parecía el perfil difícil; en test, ponderado, el agente rinde mejor en A que en B. En B, su ventaja depende de cómo se mida: es clara en F1 y \aucpr{} ponderados, se reduce sin ponderar (0,80 frente a 0,69 de SetFit) y no es significativa con McNemar frente a E3 y SetFit. Con 35 y 45 relevantes, no sacamos más conclusiones que esas.
+
+\subsection{Limitaciones}
+\label{sec:limitaciones}
+
+\begin{itemize}
+  \item \textbf{Pocos relevantes}: 19 y 17 en dev, y 35 y 45 en test. Los intervalos son anchos y las diferencias entre dev y test pueden ser ruido.
+  \item \textbf{Acuerdo humano moderado}: el $\kappa$ binario de test es 0,49 en A y 0,59 en B. Eso pone un techo a cualquier sistema, sobre todo en el corte entre 3 y 4.
+  \item \textbf{Etiquetas y jueces LLM}: la muestra extra, los lotes de entrenamiento, el pool y la revisión de fidelidad del nivel 2 usan etiquetas de Claude, y el juez de RAGAS es el mismo modelo que escribió la justificación. Las cifras de PI3 dependen de ellas.
+  \item \textbf{Lote dirigido}: es una selección no aleatoria, anotada por una sola persona.
+  \item \textbf{Procedimiento de anotación}: el consenso de test se respetó tal cual y el de dev se ajustó al rango de los anotadores; y dos anotadores guardaron gran parte de test en bloque.
+  \item \textbf{Fidelidad}: las 100 decisiones revisadas no incluyen documentos de la muestra de 600 ni del lote dirigido.
+  \item \textbf{Cómputo}: con 4~GB de VRAM, razonar antes de la nota costaba casi cuatro veces más por evaluación, y SetFit y XLM-R necesitaron embeddings congelados y textos de 256 tokens.
+  \item \textbf{Lectura parcial}: de la normativa larga solo se leen el encabezado y la parte resolutiva, y los avisos de CISA no traen el tipo de producto.
+  \item \textbf{Reglas escritas a mano}: la guía y las reglas del prompt están pensadas para A y B; un perfil nuevo exigiría revisarlas.
+  \item \textbf{Corpus}: CISA no es una fuente colombiana, los negativos de arXiv son de temas muy lejanos y las muestras de arXiv y OpenAlex son pequeñas frente a su volumen real.
+\end{itemize}
+
+\subsection{Consideraciones éticas}
+\label{sec:etica}
+
+\paragraph{Uso de LLM para etiquetar y revisar.} El agente evaluado es un LLM, así que evitamos que otro LLM pusiera o sugiriera etiquetas del conjunto de evaluación. Las excepciones fueron aprobadas y quedaron declaradas (sección~\ref{sec:etiquetasllm}): la muestra extra y los lotes de entrenamiento, 40 documentos de dev que solo entraron a un oro provisional, 280 documentos de test con aval del docente que al final solo sirvieron de control, y la revisión del nivel 2, autorizada el 20 de noviembre. El oro de dev y el de test son 100\% humanos. Las etiquetas de Claude siempre están en archivos aparte y se reportan como etiquetas de LLM.
+
+\paragraph{Sesgo del evaluador.} Un juez LLM puede preferir respuestas parecidas a las suyas~\cite{zheng2023judge}, y reemplazar a las personas en los juicios de relevancia tiene riesgos~\cite{faggioli2023perspectives}. Por eso el nivel 1 se evalúa solo con etiquetas humanas, medimos a Claude contra el oro ($\kappa$ de 0,87 y 0,85) y usamos dos revisores LLM de modelos distintos que no vieron la revisión del otro. Aun así, las métricas del nivel 2 pueden favorecer a un sistema basado en LLM, y lo correcto sería que una persona revisara una parte del pool y de las 100 decisiones.
+
+\paragraph{Datos públicos y licencias.} Todo el corpus es público. Los actos de la CREG y del CNO se pueden reproducir respetando la edición oficial~\cite{ley23_1982}; los registros de DYNA son CC BY-NC-ND 4.0 e Ingeniería e Investigación, CC BY 4.0; los metadatos de arXiv y los datos de OpenAlex son CC0; los avisos de CISA son de uso libre, y ATT\&CK for ICS exige conservar su aviso de copyright~\cite{mitre2026attack}. De arXiv solo usamos metadatos y resúmenes. Documentamos la licencia de cada fuente y qué se redistribuye en el repositorio, en la línea de las fichas de datos~\cite{gebru2021datasheets}.
+
+\paragraph{Privacidad.} Los perfiles describen empresas ficticias, con responsables y correos de prueba. Los documentos son públicos; algunos actos nombran empresas reales, como lo hace su publicación oficial. No reportamos el acuerdo por anotador con nombre propio. El agente corre en el PC del usuario, así que lo que una empresa suba en la consulta bajo demanda no sale de su equipo; las etiquetas hechas con Claude se pidieron solo sobre documentos públicos.
+
+\paragraph{Riesgo de automatizar alertas de seguridad.} Un falso negativo en un aviso de CISA puede dejar sin parchar un equipo de una subestación, y el análisis de errores muestra que la ficha se equivoca justamente en esos avisos. Además, quien recibe alertas automáticas tiende a confiar de más en ellas~\cite{parasuraman2010complacency}. El agente es un apoyo, no un reemplazo del equipo de ciberseguridad: escala los casos dudosos, solo lee fuentes de la lista blanca, no actúa sobre ningún sistema y cada notificación trae los fragmentos que la sustentan para que una persona la verifique.
+
+\paragraph{Impacto ambiental.} Todo el cómputo del agente fue local, en una GPU de portátil de 4~GB. No medimos la energía consumida; reportamos las horas de PC de cada corrida (Tabla~\ref{tab:computo}), como recomiendan Strubell et al.~\cite{strubell2019energy}. El costo pesó en una decisión: descartamos la versión que razona antes de la nota porque multiplicaba casi por cuatro el tiempo de cada evaluación.
+
+\subsection{Desviaciones}
+\label{sec:desviaciones}
+
+Las principales desviaciones frente a la propuesta y el plan fueron: llama.cpp en vez de vLLM, que no cabe en 4~GB; Qwen3-8B con el razonamiento apagado en vez de Qwen2.5-7B, elegido en dev; un prompt de dos pasos en vez de una llamada; 3.074 actos de la CREG en vez de 1.120; 157 documentos sensibles al perfil en vez de los 200 del plan inicial (la meta se bajó a 140 antes de anotar test); costos de escalamiento distintos de los del plan, fijados antes de test; y la revisión del nivel 2 hecha con ayuda de un LLM, con autorización. El Anexo~\ref{anx:desviaciones} las lista todas con su razón.

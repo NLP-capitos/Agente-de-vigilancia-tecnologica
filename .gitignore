@@ -1,6 +1,7 @@
 # Datos: se reconstruyen con scripts/descarga/ y vigilancia/build_corpus.py. No se versionan por
 # tamaño y por licencias (DYNA es CC BY-NC-ND). Solo se versiona la muestra de 600 documentos
 # (lista y textos sin modificar, ~1,5 MB), para que los anotadores no tengan que reconstruir nada.
+# Los datos, las etiquetas y las predicciones se comparten aparte, en el zip que arma scripts/empaquetar_datos.py.
 data/*
 !data/muestra.csv
 !data/muestra.parquet
@@ -9,6 +10,14 @@ data/*
 
 # Salidas regenerables de los enfoques
 predicciones/
+umbrales/
+reportes/evaluacion*.md
+reportes/calibracion_*.md
+reportes/robustez*.md
+reportes/resultados*/
+reportes/nivel2*.md
+# Evaluación única de test y su prueba en dev (scripts/evaluar_test.py): trae listas derivadas del oro
+reportes/test*/
 
 # Etiquetas en curso: cada anotador guarda su CSV localmente y lo entrega al frente A
 anotaciones/*.csv
@@ -25,3 +34,18 @@ models/
 
 # Binarios de llama.cpp (se descargan de GitHub)
 tools/
+
+# Respaldos de etiquetas (no se versionan, como anotaciones/*.csv)
+anotaciones/respaldo_*/
+
+# Respaldo del código antes de agregar los docstrings (25 nov)
+.respaldo_docstrings_25nov/
+
+# Instrucciones del zip de datos, si se descomprime en la raíz del repositorio
+LEEME_DATOS.md
+
+# Configuración local de cada quien (Claude Code, variables, entornos) y logs sueltos
+.claude/
+.env
+.venv/
+*.log

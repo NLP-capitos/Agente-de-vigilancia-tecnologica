@@ -1,5 +1,4 @@
-"""
-fetch_creg_cno.py — Normativa colombiana del sector eléctrico (fuente (a) del corpus).
+"""fetch_creg_cno.py — Normativa colombiana del sector eléctrico (fuente (a) del corpus).
 
 =============================================================================
 FUENTES
@@ -72,6 +71,14 @@ CREG_YEAR_INDEX = CREG_BASE + "/gestor/entorno/{}_por_orden_cronologico_{}.html"
 
 
 def creg_year_docs(snap):
+    """Documentos de la CREG sacados de los listados por año (resoluciones y circulares), de --desde a --hasta.
+
+    Args:
+        snap: la Snapshot de la CREG.
+
+    Returns:
+        list[str]: las URLs de los documentos, sin repetir y en el orden en que aparecen.
+    """
     found = []
     for anio in range(args.desde, args.hasta + 1):
         for lista in ("resoluciones", "circulares"):
@@ -84,7 +91,18 @@ def creg_year_docs(snap):
 
 
 def crawl(snap, seeds, follow_re, doc_re, max_index):
-    """Recorrido en anchura: sigue páginas que cumplen follow_re y acumula las que cumplen doc_re."""
+    """Recorrido en anchura: sigue páginas que cumplen follow_re y acumula las que cumplen doc_re.
+
+    Args:
+        snap: la Snapshot del sitio.
+        seeds: URLs de partida.
+        follow_re: regex de las páginas índice que se siguen.
+        doc_re: regex de los documentos que se guardan.
+        max_index: máximo de páginas índice que se piden.
+
+    Returns:
+        list[str]: las URLs de los documentos encontrados, en el orden en que aparecieron.
+    """
     docs, seen, queue, n = {}, set(), list(seeds), 0
     while queue and n < max_index:
         url = queue.pop(0)

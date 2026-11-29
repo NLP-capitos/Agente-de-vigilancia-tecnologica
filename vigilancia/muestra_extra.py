@@ -1,5 +1,4 @@
-"""
-Muestra extra de 200 documentos (para llegar a 800), anotada por un LLM con la guía v2.
+"""Muestra extra de 200 documentos (para llegar a 800), anotada por un LLM con la guía v2.
 
 Mismo diseño que vigilancia.sampling, con otra semilla y sin repetir ninguno de los 600:
 estratos por fuente con 1/3 de las cuotas; dentro de cada estrato, subestratos sensible / alto / bajo,
@@ -27,6 +26,7 @@ from vigilancia.sampling import CONFIG, elegibles, muestrear_estrato, puntajes, 
 
 
 def main():
+    """Muestrea los 200 sin repetir los 600, marca los de validación y guarda la muestra y su asignación."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/corpus.parquet")
     ap.add_argument("--e1", default="predicciones/e1.jsonl.areas.parquet")

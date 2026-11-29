@@ -1,0 +1,186 @@
+%% 4. Metodología: líneas base, agente, calibración, selección en dev, ablaciones, robustez,
+%% métricas, nivel 2 y configuración experimental.
+%% Cifras: docs/informe_borrador.md (secciones 4 y 5), docs/bitacora_informe.md (secciones 3 a 5),
+%% reportes/calibracion_e4_v3_qwen3.md y reportes/test/resumen.md.
+\section{Metodología}
+\label{sec:metodologia}
+
+\subsection{Líneas base}
+\label{sec:lineasbase}
+
+Comparamos el agente con seis líneas base (Tabla~\ref{tab:enfoques}). E1, E3 y el reranker reciben el perfil como texto y no se entrenan; E2, SetFit y XLM-R lo aprenden de etiquetas, con un modelo por perfil.
+
+\begin{table*}[t]
+  \caption{Enfoques comparados. Perfil: si el enfoque recibe el perfil como entrada o lo aprende de etiquetas.}
+  \label{tab:enfoques}
+  \footnotesize
+  \begin{tabular}{@{}l L{8.6cm} l L{4.2cm}@{}}
+    \toprule
+    Enfoque & Qué es & Perfil & Entrenamiento \\
+    \midrule
+    E1 léxico & Términos por área y por proyecto, en español e inglés. Puntaje del área: $\log(1 + 3\,a_{t} + a_{k})$, con $a_{t}$ los aciertos en el título y $a_{k}$ los aciertos por cada 1.000 palabras; del perfil: el máximo, sobre las áreas, del peso por el puntaje & Lo recibe & Ninguno \\
+    E2 TF-IDF & Unigramas y bigramas con regresión logística~\cite{salton1988termweighting} & Lo aprende & 14.393 documentos con etiquetas débiles de metadatos (3.757 positivos para A y 4.749 para B) \\
+    E3 semántico & \texttt{multilingual-e5-base}~\cite{wang2024me5}: similitud máxima entre los pasajes del documento y la descripción de cada área, convertida en percentil del corpus; máximo ponderado por la prioridad & Lo recibe & Ninguno \\
+    Reranker & \texttt{bge-reranker-v2-m3}~\cite{chen2024bgem3}, un cross-encoder multilingüe: probabilidad del par (descripción del área, título y resumen); máximo ponderado por la prioridad & Lo recibe & Ninguno \\
+    SetFit & e5-base ajustado de forma contrastiva más una regresión logística~\cite{tunstall2022setfit} & Lo aprende & Oro de dev más 507 etiquetas de Claude \\
+    XLM-R & \texttt{xlm-roberta-base}~\cite{conneau2020xlmr} ajustado de punta a punta (relevante o no) & Lo aprende & Igual que SetFit \\
+    Agente (E4) & Qwen3-8B~\cite{qwen3} en dos pasos (sección~\ref{sec:agente}) & Lo recibe & Ninguno; el prompt se eligió en dev \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Etiquetas débiles de E2.} Salen solo de metadatos: en CISA, el sector Energy da T4; en arXiv, cs.CR con ICS da T4, eess.SY da T5 y physics.app-ph da T1 y T3, exigiendo además términos del sector eléctrico; en OpenAlex, los grupos de energía dan T1 y los de ingeniería eléctrica T2 y T5; en las revistas, las palabras clave eléctricas dan T2 y T5; la normativa de la CREG que no es de gas da T6, y los acuerdos del CNO, T5. La etiqueta es positiva para un perfil si alguna de esas áreas es prioritaria o secundaria para él. El entrenamiento excluye dev, test, el lote dirigido, el dev auxiliar y la muestra extra.
+
+\paragraph{SetFit y XLM-R en 4~GB.} Para que quepan en la GPU congelamos la matriz de embeddings de palabras (cerca del 70\% de los parámetros) y usamos \emph{gradient checkpointing}, media precisión, textos de 256 tokens y lotes de 8. SetFit se implementó con \texttt{sentence-transformers}~\cite{reimers2019sbert}, sin la librería \texttt{setfit}, para no cambiar el entorno. XLM-R reemplaza a mDeBERTa porque el tokenizador de mDeBERTa necesita un paquete que no está en el entorno. Para test, los dos se entrenaron con todo el oro de dev y las 507 etiquetas de Claude (muestra extra y lotes de entrenamiento), sin etiquetas débiles, y su umbral sale de una validación cruzada de 5 particiones en dev.
+
+\subsection{El agente}
+\label{sec:agente}
+
+\paragraph{Modelo y servidor.} Usamos Qwen3-8B~\cite{qwen3} cuantizado a 4 bits (Q4\_K\_M, licencia Apache 2.0, del repositorio oficial y con su SHA-256 verificado), servido con \texttt{llama.cpp}~\cite{llamacpp} en el PC del equipo, con contexto de 8.192 tokens, temperatura 0 y salida JSON guiada por un esquema. El modo de razonamiento de Qwen3 va apagado, en el servidor y en cada llamada, para que la salida sea solo el JSON y la nota se pueda leer de los logprobs.
+
+\paragraph{Dos pasos.} En el piloto, cuando el perfil estaba en el prompt desde el principio, sesgaba la lectura del documento: casi todo aviso de CISA era ``equipo de redes'' para A y ``equipo de generación'' para B. Por eso la versión elegida, \vtres{} (Figura~\ref{fig:arquitectura}), separa lo que no depende del perfil:
+\begin{enumerate}
+  \item \textbf{Ficha sin perfil}: el alcance del documento (norma general, acto particular de otra empresa, aviso, investigación, etc.), el tipo de equipo, las áreas y el tipo de hallazgo.
+  \item \textbf{Nota por perfil}: con el perfil (negocio, prioridades y proyectos), la escala, las reglas de la guía, la ficha como dato y el documento, el modelo devuelve un JSON con la nota, la razón, el destinatario, las áreas, los proyectos, el tipo y los fragmentos citados.
+\end{enumerate}
+
+\paragraph{Puntaje.} De los logprobs del dígito de la nota salen el puntaje, que es el valor esperado de la nota, y la probabilidad de relevancia $p = P(4) + P(5)$. La evaluación ordena por $p$ y la calibración se ajusta sobre $p$.
+
+\paragraph{Lectura.} En la normativa larga se leen el encabezado (300 palabras) y la parte resolutiva desde ``RESUELVE'' (1.200 palabras); en la investigación, el resumen, y en CISA, el sumario y las descripciones de las vulnerabilidades. Cada fragmento citado se busca de forma literal en el texto y los que no aparecen se descartan.
+
+\paragraph{Herramientas y ReAct.} El agente tiene seis herramientas: listar un índice, buscar (TF-IDF sobre título y resumen), leer un documento por partes de 600 palabras, seguir un enlace, recuperar contexto de ATT\&CK for ICS (149 pasajes, con e5) y registrar un hallazgo. La lista blanca, el presupuesto de páginas y la fecha de corte se aplican en el código, no en el prompt. Con ReAct~\cite{yao2023react}, antes de calificar el agente hace hasta tres pasos de pensamiento, acción y argumento, con las acciones leer más, seguir enlace, consultar ATT\&CK y responder; solo se ofrecen las acciones posibles y, desde el segundo paso, solo van las primeras 150 palabras del recorte. La versión elegida no usa herramientas en la evaluación de documentos sueltos: ReAct es una ablación (sección~\ref{sec:ablaciones}).
+
+\begin{figure*}[t]
+  \centering
+  \footnotesize
+  \begin{tikzpicture}[
+      node distance=6mm and 4.5mm,
+      caja/.style={draw, rounded corners=2pt, align=center, text width=23mm, minimum height=11mm, inner sep=2pt, fill=black!4},
+      dato/.style={draw, dashed, rounded corners=2pt, align=center, text width=23mm, minimum height=9mm, inner sep=2pt},
+      flecha/.style={-{Stealth[length=1.8mm]}, semithick}]
+    % Fila central: lo que hace el agente con cada documento
+    \node[caja] (doc) {Documento\\(norma, artículo o aviso)};
+    \node[caja, right=of doc] (lec) {Lectura: encabezado y \emph{resuelve}, resumen o sumario};
+    \node[caja, right=of lec] (ficha) {Paso 1: ficha sin perfil (alcance, equipo, áreas, tipo)};
+    \node[caja, right=of ficha] (nota) {Paso 2: nota 1--5 por perfil, en JSON};
+    \node[caja, right=of nota] (cal) {$p = P(4) + P(5)$ de los logprobs; isotónica de dev};
+    \node[caja, right=of cal] (dec) {Aceptar, escalar o descartar};
+    % Arriba: entradas
+    \node[dato, above=of doc] (vig) {Vigilancia: índice semanal, filtro por título, presupuesto};
+    \node[dato, above=of lec] (react) {Ablación ReAct: leer más, enlaces, ATT\&CK};
+    \node[dato, above=of nota] (perfil) {Perfil A o B: negocio, prioridades, proyectos};
+    \node[dato, above=of dec] (umb) {Umbrales $t_{\mathrm{bajo}}$ y $t_{\mathrm{alto}}$, fijados en dev};
+    % Abajo: otras entradas y salidas
+    \node[dato, below=of doc] (cons) {Consulta bajo demanda: archivo o enlace};
+    \node[dato, below=of nota] (frag) {Razón, áreas, proyectos y fragmentos verificados};
+    \node[dato, below=of dec] (notif) {Correo al responsable del proyecto};
+    % Flechas
+    \draw[flecha] (doc) -- (lec);
+    \draw[flecha] (lec) -- (ficha);
+    \draw[flecha] (ficha) -- (nota);
+    \draw[flecha] (nota) -- (cal);
+    \draw[flecha] (cal) -- (dec);
+    \draw[flecha] (vig) -- (doc);
+    \draw[flecha] (cons) -- (doc);
+    \draw[flecha, dashed] (react) -- (lec);
+    \draw[flecha] (perfil) -- (nota);
+    \draw[flecha] (umb) -- (dec);
+    \draw[flecha] (nota) -- (frag);
+    \draw[flecha] (dec) -- node[right, font=\scriptsize] {si acepta o escala} (notif);
+  \end{tikzpicture}
+  \caption{Arquitectura del agente (\vtres). El paso 1 describe el documento sin ver el perfil; el paso 2 lo califica para un perfil y devuelve las seis salidas. De los logprobs del dígito de la nota sale $p$, que se calibra con una regresión isotónica ajustada en dev y se compara con dos umbrales. Las cajas punteadas son entradas o salidas de los modos de uso (vigilancia continua y consulta bajo demanda) y de la ablación con ReAct.}
+  \Description{Diagrama de flujo con seis cajas en fila: documento, lectura, ficha sin perfil, nota por perfil, probabilidad calibrada y decisión. Arriba entran la vigilancia, la ablación ReAct, el perfil y los umbrales; abajo salen la consulta bajo demanda como entrada alternativa, la justificación con fragmentos y el correo al responsable.}
+  \label{fig:arquitectura}
+\end{figure*}
+
+\subsection{Calibración y escalamiento por costo}
+\label{sec:calibracion}
+
+Todo se ajusta en dev. Primero, una regresión isotónica~\cite{zadrozny2002isotonic} lleva $p$ a una probabilidad calibrada $\hat{p}$. Después se fijan dos puntos de operación: el de F1 máximo y el de exhaustividad de al menos 95\%. Por último, la política de decisión acepta si $\hat{p} \ge t_{\mathrm{alto}}$, descarta si $\hat{p} \le t_{\mathrm{bajo}}$ y escala en el medio. Los dos umbrales minimizan
+\begin{equation}
+  C = c_{\mathrm{FN}}\,\mathrm{FN} + c_{\mathrm{FP}}\,\mathrm{FP} + c_{\mathrm{H}}\,E,
+\end{equation}
+donde $E$ es el número de documentos escalados, que se suponen bien resueltos por una persona. Usamos $c_{\mathrm{FN}} = 10$, $c_{\mathrm{FP}} = 3$ y $c_{\mathrm{H}} = 1$, fijados antes de test. Con los costos del plan original ($c_{\mathrm{FP}} = 1$ y $c_{\mathrm{H}} = 3$) escalar nunca convenía, porque costaba 3 y una alerta falsa nunca costaba más de 1; la calibración daba 0\% de escalamiento y aceptaba notas de 2 y 3. Una alerta falsa le cuesta más al responsable de un proyecto que una revisión rápida a quien vigila. Con los costos elegidos, si $\hat{p}$ fuera exacta, descartar costaría en promedio $10\,\hat{p}$, aceptar $3\,(1-\hat{p})$ y escalar 1, así que convendría escalar cuando $0{,}1 < \hat{p} < 0{,}67$. Los umbrales congelados para test son $t_{\mathrm{bajo}} = 0{,}10$ y $t_{\mathrm{alto}} = 0{,}80$ en A, y $0{,}04$ y $0{,}83$ en B; el de F1 máximo es 0,40 en los dos perfiles.
+
+\subsection{Selección de la versión en dev}
+\label{sec:seleccion}
+
+Probamos varias versiones del prompt y del modelo, todas solo en dev (Tabla~\ref{tab:versiones}). Las primeras usaron Qwen2.5-7B~\cite{qwen25} y oros provisionales, así que sus cifras sirven para contar la historia de la selección, no como resultados. La regla para cambiar de versión se fijó antes de ver el oro del consenso: una alternativa reemplaza a la vigente solo si la supera con McNemar $p < 0{,}05$ en algún perfil sin empeorar el otro. Elegir la mejor de varias versiones por diferencias dentro del ruido inflaría su resultado en test. Con esa regla se congeló \vtres. También preparamos una versión en la que Qwen3 razona antes de la nota (con un tope de 384 tokens de pensamiento~\cite{wei2022cot}); en una prueba de cuatro evaluaciones tardó unos 170~s por evaluación, frente a unos 45~s de \vtres, así que dev habría tomado de 15 a 17 horas y la descartamos por costo, sin evaluarla.
+
+\begin{table*}[t]
+  \caption{Versiones del agente probadas en dev. Las cifras de v1 a v10 salen de oros provisionales (piloto, 140 documentos de dev con etiquetas de un anotador o dev con 40 etiquetas de Claude) y se citan como historia de la selección. \aucpr{} en A / B.}
+  \label{tab:versiones}
+  \footnotesize
+  \begin{tabular}{@{}l L{5.6cm} L{5.9cm} l@{}}
+    \toprule
+    Versión & Qué cambia & Resultado en dev & Decisión \\
+    \midrule
+    v1 & Una sola llamada con perfil, escala y reglas & Sobrestima: 16 relevantes predichos frente a 4 humanos en 19 documentos & Descartada \\
+    v2 & Clasifica alcance, equipo y destinatario antes de la nota & El perfil sesga la clasificación & Descartada \\
+    v3 & Ficha sin perfil y nota por perfil & Piloto: 0,63 / 0,70 & Base \\
+    v4 & Alcance y equipo deducidos de la fuente & Piloto: 0,29 / 0,27 & Descartada \\
+    v5, v6 & Reglas de aplicabilidad de la guía, aplicabilidad traducida por código y razón antes de la nota & v6: 0,25 / 0,49, frente a 0,37 / 0,65 de v3 (140 docs., Qwen2.5) & No supera a v3 \\
+    v7, v8 & Cambios de v6 de a uno (leer el final de los acuerdos del CNO; escala en positivo) & v8 mejora B y daña A (McNemar en A: $p = 0{,}02$) & No supera a v3 \\
+    v9 & v3 con 4 ejemplos parecidos por perfil (banco de Claude) & 0,22 / 0,55; más falsas alarmas en A ($p < 0{,}001$) & Descartada \\
+    \vtres & v3 con Qwen3-8B en vez de Qwen2.5-7B & 140 docs.: 0,45 / 0,81, frente a 0,37 / 0,65 (McNemar no significativo) & \textbf{Elegida} \\
+    v9 con Qwen3 & v9 con un banco de 507 ejemplos & Empata en \aucpr{} en el dev auxiliar; baja PI2 por decisión (68\% frente a 82\%) & Descartada \\
+    v10 con Qwen3 & Ficha con ámbito, carácter y producto; guía por perfil; desempate & \aucpr{} en A: 0,39 frente a 0,46 (McNemar en A: $p = 0{,}002$) & No supera \\
+    p1--p4 & Cuatro paráfrasis del prompt de \vtres{} & Ninguna gana con $p < 0{,}05$ (A: $p \ge 0{,}11$; B: $p \ge 0{,}18$) & Se mantiene \vtres \\
+    Razona & Qwen3 piensa antes de la nota (tope de 384 tokens) & Unos 170~s por evaluación, frente a 45~s & Descartada por costo \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Ablaciones}
+\label{sec:ablaciones}
+
+Cada ablación cambia una sola cosa sobre \vtres. \emph{Sin perfil}: el paso 2 ve ``empresa del sector eléctrico colombiano'', sin negocio, prioridades ni proyectos; mide cuánto aporta el perfil y es el control de PI2. \emph{Solo título y resumen}: los dos pasos leen el título y el resumen (o, si no hay resumen, las primeras 150 palabras); mide la calidad frente al costo de lectura. \emph{Con ReAct}: el agente con herramientas frente al agente sin ellas; mide el valor de la agencia al evaluar documentos sueltos. \emph{Sin ATT\&CK}: ReAct sin la acción de consultar ATT\&CK; mide el valor de ese contexto donde importa, en los avisos de CISA y los documentos de ciberseguridad (T4). Cuando una variante tendría el mismo prompt que \vtres{} (por ejemplo, la ficha, o la nota cuando ReAct responde sin usar herramientas), se copia la respuesta de \vtres, que a temperatura 0 sería la misma.
+
+\subsection{Robustez}
+\label{sec:robustez}
+
+Calibramos la isotónica y el umbral de F1 máximo en una parte de test y evaluamos en otra, sin reajustar: \emph{temporal} (avisos de CISA hasta 2022 frente a desde 2023, y lo mismo con la normativa), \emph{entre fuentes} (cada fuente frente a las demás) e \emph{idioma} (español frente a inglés y al revés). La \emph{formulación} se mide en dev con las cinco versiones del prompt (la original y cuatro paráfrasis: formal, condicional, telegráfica y conversacional), con curva y umbral por validación cruzada de 5 particiones. La robustez al perfil es PI2. Las partes con menos de 5 relevantes llevan un aviso.
+
+\subsection{Métricas de nivel 1}
+\label{sec:metricas}
+
+Sobre el conjunto anotado medimos la relevancia sin umbral con \aucpr~\cite{saito2015prplot}, la precisión cuando la exhaustividad es del 95\% (P@R95) y el trabajo ahorrado frente al muestreo (WSS@95)~\cite{cohen2006wss}; y con umbral, la precisión, la exhaustividad, la especificidad, el F1 y el $\kappa$ con el oro. Para áreas y tipo medimos F1 macro. La calibración se resume con el ECE de 10 grupos~\cite{naeini2015ece}. Los intervalos de F1 y \aucpr{} salen de un bootstrap por documento con 1.000 remuestreos~\cite{efron1993bootstrap}, y los de proporciones, del intervalo de Wilson~\cite{wilson1927}. Comparamos pares de enfoques con la prueba de McNemar~\cite{mcnemar1947,dietterich1998tests} sobre las decisiones. Como la muestra sobrerrepresenta a los documentos sensibles y altos, las métricas que dependen de la prevalencia se reportan ponderadas por el peso de inclusión (estimación para el corpus) y sin ponderar (la muestra tal cual).
+
+\paragraph{PI2.} Sobre los documentos sensibles al perfil según el oro, medimos la proporción en la que el enfoque cambia en la dirección correcta entre A y B de dos formas: \emph{por decisión}, si con sus umbrales acierta en los dos perfiles, y \emph{por orden}, si el puntaje del perfil para el que el documento es relevante es mayor que el del otro.
+
+\subsection{Vigilancia continua y nivel 2}
+\label{sec:nivel2}
+
+La simulación corre una vez por semana y perfil sobre la instantánea, viendo solo lo publicado hasta el domingo de esa semana. Cubre 12 semanas, del 6 de julio al 27 de septiembre de 2026, con 40 páginas por perfil y semana, y usa los umbrales de dev. En cada ejecución, el agente abre el índice y la página de la semana de cada fuente; filtra por título (en CISA, el filtro ve además el fabricante, los sectores y las primeras 30 palabras del aviso, porque los títulos casi nunca dicen qué es el equipo); lee lo elegido dentro del presupuesto; lo califica con ficha y nota, y, si acepta o escala, le escribe un correo al responsable del proyecto con el enlace, las áreas, los proyectos, el tipo, la justificación y los fragmentos.
+
+Comparamos dos recorridos. En el del \emph{agente}, el LLM elige qué fuentes revisar y en qué orden (ve el perfil, el presupuesto y las alertas de semanas anteriores) y, después de cada fuente, si sigue o se detiene. El \emph{fijo} revisa las seis fuentes en orden.
+
+\paragraph{Pool de referencia.} La exhaustividad se mide frente a un pool de 230 documentos: lo que notificó cualquiera de los dos recorridos, los tres primeros de E1 y de E3 por semana y perfil, y 50 documentos al azar. Cada documento se califica por perfil con relevancia, proyecto y responsable, sin ver de dónde salió ni qué dijo el agente. Por falta de tiempo del equipo, y con autorización del 20 de noviembre, lo calificaron dos instancias independientes de Claude (modelos Sonnet y Opus); 29 documentos del pool tienen etiqueta humana y usan esa. Medimos exhaustividad, precisión de lo aceptado y de lo notificado, páginas por hallazgo relevante, alertas por semana, demora, tasa de escalamiento y exactitud de las decisiones automáticas, del proyecto y del responsable. El proyecto acierta si el de la etiqueta está entre los que dijo el agente, o si ninguno de los dos nombra uno; el responsable acierta si es a quien se notificó.
+
+\paragraph{Fidelidad.} La medimos de tres formas: (1)~verificación literal automática de los fragmentos citados; (2)~revisión de 100 decisiones (70\% notificaciones y 30\% descartes) por dos revisores, que dicen si la justificación es fiel al documento y si los fragmentos sustentan la decisión; para no sugerir etiquetas, estas decisiones no incluyen documentos de la muestra de 600 ni del lote dirigido, y (3)~la fidelidad de RAGAS~\cite{es2024ragas}, escrita con el LLM local porque la librería no está en el entorno. En RAGAS separamos las afirmaciones sobre el documento de las afirmaciones sobre la empresa, y solo las primeras se verifican contra el texto.
+
+\subsection{Configuración experimental}
+\label{sec:configuracion}
+
+\paragraph{Hardware y software.} Todo corre en el PC del equipo: una RTX 3050 Ti Laptop de 4~GB de VRAM, 16~GB de RAM y un Ryzen 7 5800H, sin APIs externas, Kaggle ni Colab para el agente. El modelo (5,03~GB) carga 20 de sus 36 capas en la GPU (unos 3,7~GB). Lee unos 490 tokens por segundo y genera entre 3,3 y 4,8 tokens por segundo con esquema y logprobs; en dev, cada nota tomó unos 44~s y cada ficha unos 9~s. La GPU no admite dos cargas a la vez, así que el LLM, SetFit, XLM-R y el reranker se turnaron la GPU. Las corridas largas se hicieron por tardes y noches con una cola que se detiene y se reanuda sin perder ni duplicar evaluaciones. La Tabla~\ref{tab:computo} resume el costo.
+
+\begin{table}[t]
+  \caption{Tiempo de PC de las corridas principales.}
+  \label{tab:computo}
+  \footnotesize
+  \begin{tabular}{@{}L{5.6cm}r@{}}
+    \toprule
+    Corrida & Tiempo \\
+    \midrule
+    Agente \vtres, 140 documentos de dev & 3,8 h \\
+    Cuatro ablaciones en dev (180 documentos) & 12,3 h \\
+    Cada paráfrasis en dev & $\approx$ 6 h \\
+    SetFit, validación cruzada de 5 particiones & $\approx$ 5 h \\
+    XLM-R, validación cruzada & 25 min \\
+    Predicciones de test del agente y las ablaciones (estimado) & $\approx$ 38 h \\
+    Razonar antes de la nota en dev (estimado; no se corrió) & 15--17 h \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Evaluación única en test.} Test se evaluó una sola vez, el 22 de noviembre, con todo congelado en dev: el agente \vtres, sus umbrales y los costos de la política. En el código, cualquier uso de test exige un argumento explícito, y las predicciones de test se generaron sin evaluarlas. Para bajar el cómputo de unas 50 a unas 38 horas, el agente y la ablación sin perfil se corrieron en los 420 documentos de test y en el lote dirigido; las demás ablaciones, solo en los 420, y la de ReAct sin ATT\&CK, solo en los 132 avisos de CISA o documentos de T4 de test. Las líneas base cubren test y el lote dirigido.

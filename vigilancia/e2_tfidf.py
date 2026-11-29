@@ -1,6 +1,4 @@
-"""
-E2: TF-IDF con regresión logística, entrenada con etiquetas débiles derivadas de los metadatos (propuesta, E2),
-un modelo por perfil.
+"""E2: TF-IDF con regresión logística y etiquetas débiles de los metadatos (propuesta, E2), un modelo por perfil.
 
 Etiquetas débiles. Cada documento recibe áreas "por metadatos", sin mirar el texto (salvo el refinamiento de arXiv
 que pide la propuesta):
@@ -15,9 +13,15 @@ que pide la propuesta):
 Para el perfil k, la etiqueta es 1 si alguna de esas áreas tiene prioridad P o S en k, con peso de muestra igual a
 la prioridad (P = 1, S = 0,5); si todas sus áreas son "–" para k, es 0. Los negativos pesan 1.
 
-Se entrena con el corpus menos la muestra de 600 y la muestra extra de 200, y se predice sobre la muestra de 600.
-Uso:    python -m vigilancia.e2_tfidf
-Salida: predicciones/e2.jsonl (score = p_relevante = probabilidad del modelo)
+Entrenamiento (4 nov): el corpus menos la muestra de 600 (dev y test), la muestra extra de 200, los 108 sensibles
+dirigidos (data/muestra_sensibles.csv, que también son test) y el dev auxiliar (dev_llm). El código comprueba que
+ninguno de esos documentos entre. El lote nivelado de `entrenamiento` (307) sí entra: es solo de entrenamiento y aquí
+se usa con su etiqueta débil, no con la de Claude. La salida del 20 oct (predicciones/e2.jsonl, entrenada con los 108 y
+con dev_llm, y sin predicciones de ellos) no se pisa.
+
+Predicción: dev (180) y dev auxiliar (155). Test (420 + los 108 sensibles) solo con --confirmo-test.
+Uso:    python -m vigilancia.e2_tfidf [--confirmo-test]
+Salida: predicciones/e2_sin_sensibles.jsonl (score = p_relevante = probabilidad del modelo)
 """
 import argparse
 import json
@@ -28,6 +32,7 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
+from vigilancia import muestra_relevantes
 from vigilancia import perfiles as pf
 from vigilancia import prediccion
 
@@ -38,7 +43,15 @@ MAX_PALABRAS = 3000
 
 
 def areas_metadatos(doc, meta):
-    """Áreas por metadatos; [] = negativo explícito; None = sin información (no entra al entrenamiento)."""
+    """Áreas por metadatos; [] = negativo explícito; None = sin información (no entra al entrenamiento).
+
+    Args:
+        doc: fila del corpus como dict (usa fuente, titulo, resumen y etiqueta_debil).
+        meta: la columna `metadatos` del documento, ya leída como dict.
+
+    Returns:
+        list[str] | None: las áreas que da la regla de su fuente (tabla del comienzo del módulo).
+    """
     f = doc["fuente"]
     if f == "cisa":
         return ["T4"] if "Energy" in meta.get("sectors", []) else []
@@ -62,6 +75,16 @@ def areas_metadatos(doc, meta):
 
 
 def etiquetas(corpus, perfil):
+    """Etiqueta débil y peso de muestra de cada documento para un perfil.
+
+    Args:
+        corpus: documentos de entrenamiento, con la columna `metadatos`.
+        perfil: el perfil ya cargado (dict de perfiles.cargar).
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: y (1, 0 o NaN si el documento no tiene información) y el peso de cada uno: la
+        prioridad mayor de sus áreas en los positivos (P = 1, S = 0,5), 1 en los negativos y 0 en los NaN.
+    """
     y, w = [], []
     for doc, meta in zip(corpus.to_dict("records"), corpus["metadatos"].map(json.loads)):
         areas = areas_metadatos(doc, meta)
@@ -76,20 +99,45 @@ def etiquetas(corpus, perfil):
 
 
 def texto(d):
+    """Texto que ve TF-IDF: título y las primeras MAX_PALABRAS palabras del texto.
+
+    Args:
+        d: documentos del corpus.
+
+    Returns:
+        pd.Series: un texto por documento.
+    """
     return d["titulo"].fillna("") + " " + d["texto"].fillna("").map(lambda t: " ".join(t.split()[:MAX_PALABRAS]))
 
 
 def main():
+    """Entrena un modelo por perfil sin los documentos de evaluación y escribe las predicciones de dev y dev_llm.
+
+    Con --confirmo-test predice también test y los 108 sensibles.
+
+    Raises:
+        SystemExit: si algún documento de evaluación quedó en el entrenamiento (no debería pasar).
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/corpus.parquet")
     ap.add_argument("--C", type=float, default=1.0)
-    ap.add_argument("--out", default="predicciones/e2.jsonl")
+    ap.add_argument("--out", default="predicciones/e2_sin_sensibles.jsonl")
+    ap.add_argument("--confirmo-test", action="store_true", help="predice también test (420) y los 108 sensibles")
     args = ap.parse_args()
 
     corpus = pd.read_parquet(pf.RAIZ / args.corpus)
-    evaluar = set(pd.read_csv(pf.RAIZ / "data" / "muestra.csv")["doc_id"])
-    fuera = evaluar | set(pd.read_csv(pf.RAIZ / "data" / "muestra_extra.csv")["doc_id"])
-    tren, prueba = corpus[~corpus["doc_id"].isin(fuera)], corpus[corpus["doc_id"].isin(evaluar)]
+    muestra = pd.read_csv(pf.RAIZ / "data" / "muestra.csv")
+    dev, test = (set(muestra.loc[muestra["particion"] == c, "doc_id"]) for c in ("dev", "test"))
+    sensibles = set(pd.read_csv(pf.RAIZ / "data" / "muestra_sensibles.csv")["doc_id"])   # lote dirigido de test
+    dev_llm = muestra_relevantes.ids_dev_llm()
+    extra = set(pd.read_csv(pf.RAIZ / "data" / "muestra_extra.csv")["doc_id"])
+    evaluar = dev | dev_llm | (test | sensibles if args.confirmo_test else set())
+    tren = corpus[~corpus["doc_id"].isin(dev | test | sensibles | dev_llm | extra)]
+    prueba = corpus[corpus["doc_id"].isin(evaluar)]
+    if set(tren["doc_id"]) & (dev | test | sensibles | dev_llm):
+        raise SystemExit("Hay documentos de evaluación en el entrenamiento")   # no debería pasar
+    print(f"Entrenamiento: {len(tren)} documentos, fuera {len(corpus) - len(tren)} (dev {len(dev)}, test {len(test)}, "
+          f"sensibles {len(sensibles)}, dev_llm {len(dev_llm)}, extra {len(extra)}). A predecir: {len(prueba)}", flush=True)
 
     vec = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_df=0.5, max_features=200_000, sublinear_tf=True,
                           strip_accents="unicode", lowercase=True)

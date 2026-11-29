@@ -1,0 +1,10 @@
+doc_id,fuente,desacuerdo,duda,claude_A,claude_B,claude_areas,claude_tipo,claude_notas,santiago_A,santiago_B,santiago_areas,santiago_tipo,santiago_notas
+cno:acuerdo-1606,cno,B,1,2,3,T1|T5,cambio_regulatorio,Modelos de plantas de 1 a 5 MW en el SDL: escala menor que la de B,3,4,T1|T2|T5,cambio_regulatorio,
+cno:acuerdo-1603,cno,B,0,2,3,T1|T5,cambio_regulatorio,Curvas LVRT/HVRT para plantas de 1 a 5 MW: escala menor que la de B,2,4,T1|T2|T5,cambio_regulatorio,
+creg:resolucion-0076-2016,creg,B,0,2,2,T6,ninguno,"Zonas no interconectadas: del sector, no del negocio de A ni B",3,4,T1|T2|T6,cambio_regulatorio,
+cisa:icsa-21-159-05,cisa,A,1,4,3,T4,vulnerabilidad_amenaza,Módulo RTU de una plataforma PLC; solo fuga de información. ¿RTU (4) o PLC genérico (3)?,3,3,T4,vulnerabilidad_amenaza,
+arxiv:2306.16588,arxiv,,1,2,1,,ninguno,Teoría de control de redes genéricas; la red eléctrica es solo un ejemplo,3,2,T4|T5,resultado_investigacion,
+arxiv:2403.18184,arxiv,,1,1,2,,ninguno,"Diseño de electrodos: materiales de baterías, no almacenamiento en red",2,3,T3,resultado_investigacion,
+cisa:icsa-18-354-02,cisa,,1,3,3,T4,vulnerabilidad_amenaza,EcoStruxure sin producto preciso; redirección de URL de bajo impacto,3,3,T4,vulnerabilidad_amenaza,
+cisa:icsa-24-205-02,cisa,,1,3,3,T4,vulnerabilidad_amenaza,Switches industriales; el aviso no dice que se usen en subestaciones,3,3,T4,vulnerabilidad_amenaza,
+openalex:W4414746259,openalex,,1,2,4,T1|T6,resultado_investigacion,Panorama de política solar y eólica en Colombia: útil para regulación y proyectos de B,2,4,T1|T6,resultado_investigacion,

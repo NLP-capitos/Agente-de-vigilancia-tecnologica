@@ -1,5 +1,5 @@
-"""
-Muestreo estratificado de los 600 documentos a anotar, partición dev/test, piloto y asignación de anotadores.
+"""Muestreo estratificado de los 600 documentos a anotar, partición dev/test, piloto y asignación de anotadores.
+
 Configuración: config/muestreo.yaml. Requiere haber corrido E1 y E3 sobre el corpus.
 
 1. Elegibilidad por estrato (fuente): mínimo de palabras; revistas desde 2019 y en español.
@@ -35,7 +35,15 @@ CONFIG = pf.RAIZ / "config" / "muestreo.yaml"
 
 
 def reparto(total, tamanos):
-    """Reparte `total` en proporción a `tamanos` (dict) por el método del mayor resto."""
+    """Reparte `total` en proporción a `tamanos` (dict) por el método del mayor resto.
+
+    Args:
+        total: cantidad entera que se reparte.
+        tamanos: dict clave -> tamaño de cada grupo.
+
+    Returns:
+        dict: clave -> parte entera; las partes suman `total` (todas son 0 si los tamaños suman 0).
+    """
     suma = sum(tamanos.values())
     if suma == 0:
         return {k: 0 for k in tamanos}
@@ -47,6 +55,18 @@ def reparto(total, tamanos):
 
 
 def elegibles(corpus, cfg):
+    """Documentos que pueden entrar a la muestra (paso 1).
+
+    Quedan los de las fuentes con cuota que tienen al menos `min_palabras` palabras; de revistas, solo los del año
+    mínimo en adelante y en el idioma pedido (2019 y español).
+
+    Args:
+        corpus: el corpus (data/corpus.parquet).
+        cfg: config/muestreo.yaml ya leído.
+
+    Returns:
+        pd.DataFrame: las filas elegibles del corpus.
+    """
     f = cfg["filtros"]
     ok = corpus["fuente"].isin(cfg["cuotas"]) & (corpus["n_palabras"] >= f["min_palabras"])
     rev = corpus["fuente"] == "revistas"
@@ -55,6 +75,22 @@ def elegibles(corpus, cfg):
 
 
 def puntajes(corpus, e1, e3):
+    """Agrega el puntaje combinado por perfil, la sensibilidad y la relevancia (paso 2).
+
+    c_A y c_B son la media de los percentiles de E1 y E3 dentro de cada fuente; sensibilidad = |c_A − c_B| y
+    relevancia = max(c_A, c_B).
+
+    Args:
+        corpus: los documentos elegibles.
+        e1: puntajes de E1 (predicciones/e1.jsonl.areas.parquet).
+        e3: puntajes de E3 (predicciones/e3.jsonl.areas.parquet).
+
+    Returns:
+        pd.DataFrame: el corpus unido con E1 y E3, con las columnas c_A, c_B, sensibilidad y relevancia.
+
+    Raises:
+        ValueError: si algún documento no tiene puntaje de E1 o de E3.
+    """
     d = corpus.merge(e1, on="doc_id", how="left").merge(e3, on="doc_id", how="left")
     faltan = d[["e1_A", "e1_B", "e3_A", "e3_B"]].isna().any(axis=1).sum()
     if faltan:
@@ -68,10 +104,28 @@ def puntajes(corpus, e1, e3):
 
 
 def muestrear_estrato(d, cuota, n_sens, cfg, rng):
-    """Devuelve la muestra del estrato con columnas subestrato, n_subestrato y peso."""
+    """Devuelve la muestra del estrato con columnas subestrato, n_subestrato y peso.
+
+    Args:
+        d: documentos elegibles del estrato, con sensibilidad y relevancia.
+        cuota: cuántos documentos se toman del estrato.
+        n_sens: cuántos de ellos salen del subestrato sensible.
+        cfg: config/muestreo.yaml ya leído.
+        rng: generador de números al azar con la semilla fija.
+
+    Returns:
+        pd.DataFrame: los documentos tomados; peso = tamaño del subestrato / documentos tomados de él.
+    """
     partes = []
 
     def tomar(pool, n, nombre):
+        """Toma al azar `n` documentos de `pool` (o todos, si hay menos) y los agrega a `partes`.
+
+        Args:
+            pool: documentos del subestrato.
+            n: cuántos se quieren.
+            nombre: nombre del subestrato ("sensible", "alto" o "bajo").
+        """
         n = min(n, len(pool))
         if n == 0:
             return
@@ -95,7 +149,16 @@ def muestrear_estrato(d, cuota, n_sens, cfg, rng):
 
 
 def particionar(m, cfg, rng):
-    """Marca dev/test y el piloto, estratificando por (fuente, subestrato)."""
+    """Marca dev/test y el piloto, estratificando por (fuente, subestrato).
+
+    Args:
+        m: la muestra de 600.
+        cfg: config/muestreo.yaml ya leído (tamaños de dev y del piloto).
+        rng: generador de números al azar con la semilla fija.
+
+    Returns:
+        pd.DataFrame: una copia de la muestra con las columnas `particion` ("dev" o "test") y `piloto` (bool).
+    """
     m = m.copy()
     m["particion"], m["piloto"] = "test", False
     grupos = {k: g.index for k, g in m.groupby(["fuente", "subestrato"], observed=True)}
@@ -109,7 +172,17 @@ def particionar(m, cfg, rng):
 
 
 def asignar(m, anotadores, rng):
-    """Piloto: los tres. Resto: pares rotativos, recorridos por estrato para que cada par vea de todo."""
+    """Piloto: los tres. Resto: pares rotativos, recorridos por estrato para que cada par vea de todo.
+
+    Args:
+        m: la muestra con partición y piloto.
+        anotadores: nombres de los anotadores.
+        rng: generador de números al azar con la semilla fija.
+
+    Returns:
+        pd.DataFrame: una fila por (documento, anotador) con doc_id, anotador, bloque y orden; cada anotador trabaja
+        piloto, dev y test, en ese orden y al azar dentro de cada bloque.
+    """
     pares = list(itertools.combinations(anotadores, 2))
     filas = [(d, a, "piloto") for d in m.loc[m["piloto"], "doc_id"] for a in anotadores]
     for part in ("dev", "test"):
@@ -126,6 +199,16 @@ def asignar(m, anotadores, rng):
 
 
 def reporte(m, asig, e1, e3):
+    """Imprime el resumen de la muestra: subestratos, partición, áreas candidatas y documentos por anotador.
+
+    Avisa si un área tiene menos de 20 candidatos a positivo según E1 o E3.
+
+    Args:
+        m: la muestra con partición y piloto.
+        asig: la asignación de anotadores.
+        e1: puntajes por área de E1.
+        e3: puntajes por área de E3.
+    """
     print("\nMuestra por estrato y subestrato:")
     print(pd.crosstab(m["fuente"], m["subestrato"], margins=True).to_string())
     print("\nPartición:", m["particion"].value_counts().to_dict(), "| piloto:", int(m["piloto"].sum()),
@@ -145,6 +228,7 @@ def reporte(m, asig, e1, e3):
 
 
 def main():
+    """Arma la muestra, la partición y la asignación; guarda data/muestra.csv, data/muestra.parquet y la asignación."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/corpus.parquet")
     ap.add_argument("--e1", default="predicciones/e1.jsonl.areas.parquet")

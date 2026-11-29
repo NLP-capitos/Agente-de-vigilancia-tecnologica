@@ -1,0 +1,152 @@
+%% 3. Datos: corpus, perfiles, muestra, anotación, acuerdo, oro y etiquetas de LLM.
+%% Cifras: docs/informe_borrador.md (secciones 2 y 3), docs/bitacora_informe.md,
+%% reportes/acuerdo_{piloto,dev,test,validacion_llm}.md, reportes/test/resumen.md y control_claude.md.
+\section{Datos}
+\label{sec:datos}
+
+\subsection{Corpus}
+\label{sec:corpus}
+
+El corpus tiene 17.509 documentos de seis fuentes, 7.046 de ellos en español (Tabla~\ref{tab:corpus}). La normativa colombiana, con resoluciones y circulares de la Comisión de Regulación de Energía y Gas (CREG)~\cite{creg2026gestor} y acuerdos técnicos del Consejo Nacional de Operación (CNO)~\cite{cno2026acuerdos}, cubre regulación y operación. Tres revistas colombianas de ingeniería~\cite{unal2026revistas}, arXiv~\cite{arxiv_tou} y OpenAlex~\cite{openalex2026} cubren la innovación. Los avisos de CISA en formato CSAF~\cite{cisa2026csaf} cubren la ciberseguridad de sistemas de control industrial (ICS). Usamos una fuente estadounidense porque Colombia no publica avisos equivalentes en texto~\cite{mintic2026colcert}, y el 94,1\% de los avisos que indican países dice que el equipo se usa en todo el mundo. ATT\&CK for ICS~\cite{mitre2026attack} entra como base de conocimiento y no se clasifica.
+
+\begin{table}[t]
+  \caption{Composición del corpus.}
+  \label{tab:corpus}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrlL{3.2cm}@{}}
+    \toprule
+    Fuente & Docs. & Idioma & Notas \\
+    \midrule
+    CREG & 3.074 & es & Resoluciones y circulares, 2015--2026 \\
+    CNO & 281 & es & Solo acuerdos; se descartaron 162 cartas, actas y presentaciones \\
+    Revistas & 3.312 & es (16 en) & DYNA, Ingeniería e Investigación y Energética \\
+    arXiv & 4.769 & en & Resúmenes 2023--2026, con etiqueta débil por categoría \\
+    OpenAlex & 2.123 & en, es & Los que tienen resumen, de 2.400 trabajos \\
+    CISA & 3.950 & en & Avisos ICS; 980 con el sector Energy \\
+    \midrule
+    Total & 17.509 & & 7.046 en español \\
+    \addlinespace
+    ATT\&CK for ICS & 149 & en & v19.2; pasajes de 97 técnicas y 52 mitigaciones \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Las decisiones de construcción fueron estas. \emph{CREG}: hay 3.074 actos, frente a los 1.120 de la propuesta, porque el Gestor Normativo carga por JavaScript el listado de cada año y ahora se piden esos listados directamente; la descarga se cortó en unos 3.150 de 3.306 actos y, por decisión del equipo, no se reintentaron los fallidos. \emph{Gas}: la normativa de gas se conserva como negativo difícil, porque usa el mismo vocabulario regulatorio. \emph{Idioma}: en las revistas se toma del resumen guardado; en OpenAlex se completó en unos 440 registros contando palabras vacías. \emph{Limpieza}: reparación de caracteres mal codificados, título real de cada acto de la CREG y eliminación de duplicados por URL y SHA-256.
+
+\subsection{Perfiles y taxonomía}
+\label{sec:perfiles}
+
+Los dos perfiles describen empresas ficticias y están congelados en su versión 1.0. La descripción de cada empresa y la prioridad de cada área vienen sin cambios de la propuesta (Tabla~\ref{tab:perfiles}); el equipo agregó la descripción de cada área desde el punto de vista del perfil, el segundo proyecto de A y los responsables, con correos de prueba.
+\begin{itemize}
+  \item \textbf{Perfil A (redes)}: transmisión y distribución, sin plantas. Proyectos A1, digitalización de subestaciones (IEC 61850, relés digitales, telecontrol), y A2, medición inteligente (AMI) y reducción de pérdidas.
+  \item \textbf{Perfil B (plantas)}: generador con un parque solar con baterías y un proyecto eólico, sin redes de distribución. Proyectos B1, solar con baterías, y B2, eólico.
+\end{itemize}
+Los tipos de hallazgo son cambio regulatorio, oportunidad, vulnerabilidad o amenaza, resultado de investigación y nueva tecnología; en la anotación existe además \emph{ninguno}.
+
+\begin{table}[t]
+  \caption{Áreas de la taxonomía y prioridad por perfil. P: prioritaria (peso 1); S: secundaria (peso 0,5); --: sin interés (peso 0). El peso multiplica el puntaje de cada área cuando un enfoque combina áreas en un puntaje por perfil.}
+  \label{tab:perfiles}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{4.4cm}cc@{}}
+    \toprule
+    Área & A (redes) & B (plantas) \\
+    \midrule
+    T1 Generación y renovables & -- & P \\
+    T2 Transmisión, distribución y redes & P & S \\
+    T3 Almacenamiento & S & P \\
+    T4 Ciberseguridad OT e ICS & P & S \\
+    T5 Operación, digitalización y mantenimiento & P & S \\
+    T6 Regulación y mercado & S & P \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Muestra anotada y particiones}
+\label{sec:muestra}
+
+La muestra de 600 documentos es estratificada, con semilla 20261016. Por fuente tiene 115 de la CREG, 60 del CNO, 125 de revistas, 125 de CISA, 100 de arXiv y 75 de OpenAlex. El CNO está sobrerrepresentado porque trae los acuerdos de ciberseguridad y de pruebas de plantas, y OpenAlex tiene un estrato propio, en respuesta a un comentario del profesor. Dentro de cada fuente hay tres subestratos: 250 documentos \emph{sensibles}, con la mayor diferencia entre los puntajes de A y B según dos líneas base (E1 y E3, sección~\ref{sec:lineasbase}); 175 \emph{altos}, con relevancia combinada en el percentil 70 o más, y 175 \emph{bajos}. Cada documento guarda su peso de inclusión, con el que se ponderan las métricas que dependen de la prevalencia. La partición es de 180 documentos de desarrollo (dev) y 420 de prueba (test), estratificada por fuente y subestrato; el piloto son 60 documentos de dev. 311 de los 600 están en español.
+
+\paragraph{Lote dirigido de sensibles.} La meta era tener al menos 140 documentos sensibles al perfil en test (relevantes para un perfil y no para el otro), para que PI2 tuviera un intervalo de unos $\pm 8$ puntos. Con las etiquetas de un anotador, la proporción observada proyectaba unos 63. Por eso Claude, un LLM comercial, eligió 108 candidatos fuera de todas las muestras: 45 de CISA, 33 de la CREG, 28 del CNO y 2 de OpenAlex. Una persona los anotó sin ver qué perfil creía Claude que aplicaba, y solo cuenta su etiqueta. Es una selección no aleatoria, sin peso de inclusión, así que PI2 se reporta con y sin este lote. Son documentos de test: no se usan para entrenar ni para ajustar nada.
+
+\subsection{Guía, anotación y acuerdo}
+\label{sec:anotacion}
+
+Para cada documento se anota la relevancia para A y para B (1 a 5), las áreas, el tipo de hallazgo, una casilla de duda y notas. La pregunta de fondo de la escala es a quién de la empresa se le reenviaría el documento: 5 si toca un proyecto o un área prioritaria y la empresa tiene que actuar; 4 si se puede nombrar a la persona a quien se le reenvía; 3 si es del tema pero no se sabe a quién mandárselo; 2 si es del sector pero no le sirve a esta empresa, y 1 si no tiene relación. Relevante es 4 o 5, así que la línea que más importa es la que separa el 3 del 4. La guía tiene además reglas para los actos particulares de otra empresa (nota 2 o 1), la normativa solo de gas (1), los avisos de CISA según el tipo de equipo y la investigación según qué tan aplicable es.
+
+El piloto de 60 documentos lo anotaron los tres integrantes con la guía v1. El acuerdo binario quedó muy por debajo de la meta de 0,6 (Tabla~\ref{tab:acuerdo}). Encontramos varias causas: cada anotador calibraba distinto el 4 (uno marcó 19 relevantes para A y otro 4), no se reconocían los actos particulares de otra empresa, hubo A y B invertidos, y los avisos de equipos genéricos recibían notas de 1 a 4. La guía v2, confirmada por los tres el 20 de octubre, exige poder nombrar a quién se le reenvía el documento para dar un 4, trae frases para reconocer los actos particulares y una tabla por tipo de equipo para CISA, y define mejor T3 y T5. La aplicación de anotación recuerda ``A = redes, B = plantas'' y no deja guardar un tipo incoherente con las notas.
+
+Dev (los 120 documentos fuera del piloto) y test se anotaron con la guía v2 en pares rotativos: cada documento lo anotan dos personas. El acuerdo se calculó y guardó antes de cualquier consenso~\cite{cohen1960kappa,hayes2007alpha}. La guía v2 sube mucho el acuerdo, pero el $\kappa$ binario sigue por debajo de 0,6, salvo B en test (0,59). En la escala de 1 a 5 el acuerdo es bueno ($\alpha$ ordinal de 0,73 a 0,80), así que el desacuerdo está sobre todo en el corte entre 3 y 4. Con pocos positivos, un acuerdo bruto alto convive con un $\kappa$ bajo~\cite{feinstein1990paradox}. El par con más acuerdo llega a $\kappa$ = 0,71 (A) y 0,80 (B) en test, y el de menos a 0,33 y 0,48. Un anotador marca muchos más relevantes que los otros dos: en test, 80 en A y 57 en B de sus 280 documentos, frente a 25 y 25 de otro. T3 y T5 son las áreas con menos acuerdo.
+
+\begin{table}[t]
+  \caption{Acuerdo entre anotadores antes del consenso. $\kappa$ binario: media de los pares (relevante = nota 4 o 5). $\alpha$: Krippendorff ordinal en la escala 1--5. Áreas: $\kappa$ binario medio por área. Tipo: $\alpha$ nominal.}
+  \label{tab:acuerdo}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Medida & Piloto (v1) & Dev (v2) & Test (v2) \\
+    \midrule
+    Documentos (anotadores por doc.) & 60 (3) & 120 (2) & 420 (2) \\
+    $\kappa$ binario, A & 0,10 & 0,48 & 0,49 \\
+    $\kappa$ binario, B & 0,24 & 0,43 & 0,59 \\
+    $\alpha$ ordinal, A & 0,55 & 0,77 & 0,80 \\
+    $\alpha$ ordinal, B & 0,60 & 0,73 & 0,77 \\
+    \% relevantes, A / B & 16 / 19 & 16 / 14 & 16 / 14 \\
+    \midrule
+    $\kappa$ T1 Generación & 0,68 & 0,77 & 0,84 \\
+    $\kappa$ T2 Redes & 0,37 & 0,78 & 0,82 \\
+    $\kappa$ T3 Almacenamiento & 0,16 & 0,32 & 0,42 \\
+    $\kappa$ T4 Ciberseguridad & 0,93 & 0,92 & 0,98 \\
+    $\kappa$ T5 Operación & 0,16 & 0,29 & 0,36 \\
+    $\kappa$ T6 Regulación & 0,56 & 0,75 & 0,78 \\
+    Tipo de hallazgo ($\alpha$) & 0,58 & 0,67 & 0,69 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Dos observaciones sobre test. Los tiempos de guardado de dos anotadores son mucho más cortos que en dev (mediana de unos 5~s entre documentos, frente a unos 110~s), porque gran parte se guardó en bloque. Y dos filas venían marcadas por su autor como sugerencia de una IA y no como anotación humana; se quitaron, y esos documentos quedan con la etiqueta del otro anotador del par.
+
+\subsection{Consenso y oro}
+\label{sec:oro}
+
+La regla para armar el oro se fijó antes de mirar resultados: si el documento pasó por consenso, manda la etiqueta del consenso; si no, la mediana de las notas de los anotadores redondeada hacia abajo, las áreas marcadas por al menos la mitad y el tipo más frecuente.
+
+En dev, las personas resolvieron 92 documentos (54 de dev con desacuerdo binario o duda y 38 del piloto). En 11 casos la nota acordada quedaba fuera del rango que habían puesto los anotadores; se ajustó a ese rango, con confirmación del equipo. El oro de dev tiene 180 documentos, todos con etiquetas humanas: 19 relevantes para A y 17 para B.
+
+En test, el consenso cubrió 186 documentos (100 con desacuerdo binario y 86 solo con duda). Hubo 17 notas fuera del rango de los anotadores; en 4 de ellas los dos anotadores habían puesto 4 en A y el consenso dejó el documento como no relevante. El equipo decidió respetar el consenso tal cual, sin el ajuste al rango de dev, y lo reportamos como una diferencia de procedimiento. El oro de test tiene 35 relevantes para A y 45 para B en los 420 documentos, y 57 y 44 en el lote dirigido. Hay 157 documentos sensibles al perfil (66 en test y 91 en el lote dirigido), por encima de la meta de 140: 80 son relevantes solo para A y 77 solo para B. Los 108 del lote y un documento de test tienen un solo anotador.
+
+\subsection{Etiquetas de un LLM, siempre aparte}
+\label{sec:etiquetasllm}
+
+El agente evaluado es un LLM, así que un LLM no debe poner ni sugerir etiquetas de los 600 documentos de evaluación. Hubo excepciones aprobadas, todas en archivos aparte con el anotador \texttt{claude} y reportadas como etiquetas de LLM (Tabla~\ref{tab:conjuntos}). La muestra extra de 200 la pidió el profesor para llegar a 800 documentos; la etiquetó Claude con la guía v2 y se validó contra una persona en 40 documentos, que los anotó sin ver las etiquetas del LLM: $\kappa$ binario de 0,84 en A (98\% de acuerdo) y 0,54 en B (92\%), y $\kappa$ ponderado en la escala 1--5 de 0,85 en los dos perfiles. Con esas etiquetas solo se entrenan o ajustan líneas base. Los lotes nivelados por tema (462 documentos) tienen una debilidad: 82 de sus 97 relevantes para B son normas de la CREG o del CNO, así que un clasificador puede aprender que ``norma'' equivale a B.
+
+En test, uno de los integrantes no había podido anotar su parte, y con aval del docente Claude etiquetó esos 280 documentos. La parte humana llegó al día siguiente, así que el oro de test es 100\% humano y las etiquetas de Claude quedaron solo como control: frente al oro, en esos 280 documentos, dan $\kappa$ binario de 0,87 en A y 0,85 en B (98\% de acuerdo en los dos), con menos relevantes que el oro (18 frente a 23 en A y 22 frente a 29 en B).
+
+\begin{table}[t]
+  \caption{Conjuntos etiquetados y su uso. Relev.: documentos con nota 4 o 5 para A / B.}
+  \label{tab:conjuntos}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}L{2.25cm}rcl L{2.25cm}@{}}
+    \toprule
+    Conjunto & $n$ & Relev. & Etiquetas & Uso \\
+    \midrule
+    Dev (oro del consenso) & 180 & 19 / 17 & Humanas & Elegir versión, calibrar, fijar umbrales, entrenar SetFit y XLM-R \\
+    Test & 420 & 35 / 45 & Humanas & Evaluación única \\
+    Sensibles dirigidos & 108 & 57 / 44 & Una persona & PI2, con y sin este lote \\
+    \midrule
+    Muestra extra & 200 & 18 / 16 & Claude & Entrenar líneas base; ejemplos de v9 \\
+    Lotes: entrenamiento & 307 & 60 / 65 & Claude & SetFit, XLM-R; ejemplos de v9 con Qwen3 \\
+    Lotes: dev auxiliar & 155 & 30 / 32 & Claude & Comparar versiones del agente \\
+    40 de dev & 40 & -- & Claude & Solo un oro provisional de dev \\
+    280 de test & 280 & 18 / 22 & Claude & Solo control frente al oro \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Instantánea y lista blanca}
+\label{sec:instantanea}
+
+Para la vigilancia continua generamos una instantánea local de 139~MB: un sitio estático con una página índice por fuente y semana ISO, y una página por documento. Las normas citadas (``Resolución CREG N de AAAA'', ``Acuerdo N'') quedan enlazadas cuando están en el corpus, así que la normativa base le llega al agente por enlaces y no como una base de conocimiento aparte. El sitio se sirve en una dirección local, que es el único dominio de la lista blanca.

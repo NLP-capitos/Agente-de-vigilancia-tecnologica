@@ -1,0 +1,41 @@
+%% 1. Introducción: problema, motivación, propuesta, preguntas y contribuciones.
+\section{Introducción}
+\label{sec:introduccion}
+
+\subsection{Problema y motivación}
+
+Una empresa del sector eléctrico necesita seguir lo que cambia a su alrededor: normas nuevas, tecnologías y vulnerabilidades de los equipos que opera. A esa práctica la llamamos vigilancia tecnológica. El problema es que la información crece más rápido que la capacidad de revisarla. La literatura científica duplica su volumen cada 17 años, aproximadamente~\cite{bornmann2021growth}, y la agencia de ciberseguridad de Estados Unidos (CISA) publicó 506 avisos sobre sistemas de control industrial en 2025, frente a 224 en 2019~\cite{cisa2026csaf}.
+
+Revisar todo a mano no es viable, y las búsquedas por palabras clave fallan con tecnologías nuevas y con avisos que no usan el vocabulario del sector. Un filtro estricto pierde documentos importantes; uno permisivo genera tantas alertas que los analistas terminan por ignorarlas~\cite{arikkat2024ostis}. Además, la relevancia depende de quién lee: una misma resolución puede ser clave para una empresa de redes y poco útil para un generador. Por eso tratamos el problema como \emph{filtrado por perfil}~\cite{belkin1992filtering}: el perfil de la empresa es una entrada explícita, y el mismo documento se juzga frente a perfiles distintos.
+
+\subsection{Propuesta}
+
+Construimos un agente con un modelo de lenguaje grande (LLM) local, de pesos abiertos y con a lo sumo 8.000 millones de parámetros, que corre en el PC del equipo, con una GPU de 4~GB. Para cada documento y perfil produce seis salidas:
+\begin{enumerate}
+  \item relevancia de 1 a 5, con un umbral de decisión;
+  \item áreas de la taxonomía (multietiqueta);
+  \item proyectos de la empresa a los que afecta;
+  \item tipo de hallazgo;
+  \item una justificación con fragmentos literales del documento;
+  \item una decisión: aceptar, descartar o escalar a una persona.
+\end{enumerate}
+Funciona en tres modos: vigilancia continua sobre fuentes en lista blanca y con presupuesto de páginas, notificación al responsable del proyecto y consulta bajo demanda. Lo comparamos con seis líneas base sobre un conjunto anotado a mano para dos perfiles contrastantes: \textbf{A}, una empresa de transmisión y distribución (redes), y \textbf{B}, un generador con un parque solar con baterías y un proyecto eólico (plantas).
+
+\subsection{Preguntas de investigación}
+
+\begin{description}
+  \item[PI1.] ¿Cómo se comparan las líneas base (palabras clave, clasificadores supervisados y similitud semántica) con el agente condicionado por el perfil, con pocos datos anotados?
+  \item[PI2.] ¿En qué medida las decisiones cambian en la dirección correcta cuando cambia el perfil, en los documentos cuya relevancia depende del perfil?
+  \item[PI3.] En vigilancia continua, ¿encuentra el agente los documentos relevantes con un costo de páginas razonable, los notifica al responsable correcto, con justificaciones fieles y una carga de alertas manejable?
+\end{description}
+
+\subsection{Contribuciones}
+
+\begin{itemize}
+  \item Un conjunto de 600 documentos del sector eléctrico colombiano (normativa de la CREG y el CNO, artículos científicos y avisos de CISA), anotado por personas para dos perfiles, con el acuerdo medido antes del consenso, y un lote dirigido de 108 documentos sensibles al perfil.
+  \item Un agente local de dos pasos: una ficha del documento sin perfil y una nota por perfil, cuyos logprobs dan un puntaje que se calibra. Corre en una GPU de 4~GB, en cerca de un minuto por documento y perfil.
+  \item Una evaluación única en test frente a seis líneas base, con cuatro ablaciones, calibración con escalamiento por costo, robustez y una simulación de vigilancia de 12 semanas. En test (420 documentos, métricas ponderadas por el diseño muestral), el agente obtiene F1 de 0,73 (A) y 0,55 (B), frente a un máximo de 0,32 y 0,45 de las líneas base, y cambia en la dirección correcta en el 68\% de los documentos sensibles al perfil, frente al 47\% de la mejor línea base.
+  \item Resultados negativos que también reportamos: el ciclo ReAct, el contexto de ATT\&CK, los ejemplos en el prompt y las reglas adicionales no mejoran al agente; y cuando el agente elige qué fuentes revisar, encuentra muchos menos documentos relevantes para el generador que un recorrido fijo.
+\end{itemize}
+
+El código, la guía de anotación, los perfiles y los comandos que regeneran las tablas y figuras están en \url{https://github.com/NLP-capitos/Agente-de-vigilancia-tecnologica}; los notebooks de la carpeta \texttt{notebooks/} (01 a 05) reproducen las tablas y figuras de este artículo a partir de las predicciones congeladas, sin el LLM. La sección~\ref{sec:relacionado} revisa el trabajo relacionado; la~\ref{sec:datos} describe los datos y la anotación; la~\ref{sec:metodologia}, el agente, las líneas base y la configuración experimental; la~\ref{sec:resultados}, los resultados; la~\ref{sec:discusion}, los errores, las limitaciones y las consideraciones éticas, y la~\ref{sec:conclusiones} concluye.

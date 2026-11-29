@@ -2,6 +2,29 @@
 
 Versión del 14 de octubre de 2026
 
+## Plan vigente (4 nov 2026)
+
+**La entrega pasó a diciembre (día por confirmar).** Las fechas de abajo quedan solo como referencia; las especificaciones técnicas siguen vigentes. Las corridas van por tardes y noches, con parada y reanudación, porque el PC se lo lleva Santiago. El agente elegido es `v3_qwen3`; no se ajusta más el prompt para A.
+
+| # | Qué | Quién | Depende de |
+| --- | --- | --- | --- |
+| 1 | Ablaciones en dev con Qwen3 (sin perfil, solo título y resumen, con ReAct, sin ATT&CK) | Claude | Scripts de corrida |
+| 2 | 4 paráfrasis del prompt en dev180 | Claude | – |
+| 3 | Revisar el escalamiento (hoy 0 % en dev180) y congelar prompt, umbrales y calibración | Claude y equipo | **Anotaciones de dev de Shaiel y Wilson** y su consenso |
+| 4 | XLM-R y líneas base finales (SetFit, E2 sin los 108 sensibles, reranker) | Claude | Paso 3 |
+| 5 | Predicciones en test sin evaluar y ablaciones en test | Claude | Paso 3 y visto bueno del usuario |
+| 6 | Simulación de 12 semanas, con selección de fuentes y criterio de parada, y registro de correcciones | Claude | Paso 3 |
+| 6b | Vigilancia en vivo (demostración, no cambia las métricas): página local nuestra en la lista blanca con formulario para subir documentos, registro de fuentes, agente corriendo cada cierto tiempo con presupuesto de páginas y prueba de punta a punta: subir un documento, detectarlo, evaluarlo y notificar al responsable | Claude y equipo | Paso 3 |
+| 7 | Anotar test (primero los 140 sin Santiago), consenso y al menos 140 sensibles en test | Los tres | En paralelo |
+| 8 | Evaluación única en test: PI1, PI2, ablaciones y robustez | Claude | Pasos 5 y 7, etiquetas congeladas |
+| 9 | Nivel 2: pool anotado **con proyecto y responsable**, 100 justificaciones, RAGAS como apoyo y métricas | Los tres y Claude | Paso 6 |
+| 10 | Análisis de 50 errores, figuras, demo grabada y demostración de navegación en vivo | Claude y equipo | Pasos 8 y 9 |
+| 11 | Informe, párrafo para cada comentario del profesor, repositorio público con licencias y comando único | Los tres | Todo |
+
+Código (4 nov): escrito y probado sin el LLM real ni la GPU, salvo E2, que sí corrió en CPU. Falta correr con Qwen3 la simulación, RAGAS, la consulta bajo demanda y la vigilancia en vivo, y entrenar XLM-R. Detalle en la bitácora.
+
+Se declara en el informe: la normativa base llega al agente siguiendo enlaces a las normas citadas, no como una base de conocimiento aparte.
+
 ## Alcance y respuesta al profesor
 
 Hay tres semanas de construcción (14 oct – 3 nov) y una de redacción (4–10 nov). Cabe casi todo lo prometido, pero el plan asegura primero lo que responde PI1–PI3 y los comentarios del profesor. Lo demás entra solo si sobra tiempo. Los resultados se congelan el martes 3 de noviembre; las etiquetas, el martes 27 de octubre.

@@ -1,4 +1,5 @@
 """Descarga reproducible de metadatos de arXiv (CC0) para el corpus del proyecto.
+
 Uso: python fetch_arxiv.py  ->  data/arxiv_ics.csv
 Solo libreria estandar. Respeta el limite de arXiv: una peticion cada 3 s (https://info.arxiv.org/help/api/tou.html).
 Diseno de muestreo: 15 trimestres (2023-T1 a 2026-T3) x 7 grupos, con una cuota fija por trimestre y grupo,
@@ -22,6 +23,12 @@ LAST_DAY = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
 def quarters():
+    """Trimestres del muestreo, de 2023-T1 a 2026-T3 (15 en total).
+
+    Yields:
+        tuple: (año, trimestre de 1 a 4, inicio, fin), con inicio y fin en el formato de fecha de arXiv
+        (AAAAMMDDhhmm), listos para submittedDate.
+    """
     for y in range(2023, 2027):
         for q in range(4):
             if y == 2026 and q == 3:
@@ -31,6 +38,17 @@ def quarters():
 
 
 def parse(xml_bytes, group, label):
+    """Lee una respuesta Atom de la API de arXiv.
+
+    Args:
+        xml_bytes: la respuesta de la API.
+        group: nombre del grupo de muestreo (p. ej. "P_eess.SY").
+        label: etiqueta débil del grupo (1 = posiblemente relevante, 0 = lejano).
+
+    Yields:
+        dict: una fila por artículo con id (sin la versión), published, title, abstract, primary_category,
+        categories (separadas por "|"), n_authors, sample_group y weak_label.
+    """
     root = ET.fromstring(xml_bytes)
     for e in root.findall('a:entry', NS):
         aid = e.find('a:id', NS).text.replace('http://arxiv.org/abs/', '')
@@ -46,6 +64,13 @@ def parse(xml_bytes, group, label):
 
 
 def main(out='data/arxiv_ics.csv'):
+    """Descarga cada grupo en cada trimestre y escribe el CSV.
+
+    Cada consulta se intenta hasta 4 veces, con esperas que crecen; si las 4 fallan, se avisa y se sigue.
+
+    Args:
+        out: CSV de salida.
+    """
     os.makedirs(os.path.dirname(out), exist_ok=True)
     seen, rows = set(), []
     for group, cat, n, label in GROUPS:
