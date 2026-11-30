@@ -813,8 +813,9 @@ def hacer_consulta(args, origen, entrada, tipo, titulo, fecha, p_elegidos, cfg, 
 # ---------- Pestaña: vigilancia en vivo ----------
 
 COMANDOS_VIVO = """# Desde la raíz del repositorio, en PowerShell, con la cola de scripts/corrida parada
-powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 iniciar   # LLM, página y agente (cada 60 s)
-powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 subir     # sube los 12 documentos del kit
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 iniciar   # LLM, página y agente (cada 60 s); si la página está vacía, publica 6 del kit
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 reiniciar # archiva la corrida anterior y empieza de cero con los 6 precargados
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 subir     # sube los otros 6 del kit (-Todos: los 12)
 powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 estado    # qué decidió frente a lo esperado
 powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 parar     # apaga todo
 
