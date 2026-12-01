@@ -22,11 +22,11 @@ Comandos en PowerShell, desde la raíz del repositorio, con el entorno `NLP` act
 - [ ] **La cola está parada.** `powershell -ExecutionPolicy Bypass -File scripts/corrida/estado.ps1` no muestra procesos
       vivos. Si hay alguno: `scripts/corrida/parar.ps1`. Tampoco puede estar corriendo SetFit ni XLM-R: la GPU de 4 GB no
       admite dos cosas a la vez.
-- [ ] **Carpeta limpia para la demo en vivo** (con todo apagado). Se archiva la corrida anterior:
-      `Move-Item data\vivo data\vivo_<fecha>`. La archivada sigue a mano en el front (selector «Carpeta») y sirve de plan B.
-- [ ] **LLM, página local y agente**, en una consola:
-      `powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 iniciar`. Levanta Qwen3-8B (1 a 3 min), la
-      página `http://127.0.0.1:8091/` y el agente, que revisa lo nuevo cada 60 s.
+- [ ] **LLM, página local y agente, desde una carpeta limpia**, en una consola:
+      `powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 reiniciar`. Archiva la corrida anterior en
+      `data\vivo_<fecha>` (sigue a mano en el front, selector «Carpeta», y sirve de plan B), levanta Qwen3-8B (1 a 3 min),
+      la página `http://127.0.0.1:8091/` y el agente, que revisa lo nuevo cada 60 s, y publica 6 documentos del kit.
+      Con `iniciar` se continúa la corrida que ya esté en `data\vivo` sin archivarla.
 - [ ] **Instantánea** (opcional: abre los enlaces de la simulación y las copias locales en el navegador), en otra consola:
       `python -m http.server 8090 --directory data/instantanea --bind 127.0.0.1`.
 - [ ] **Front**, en otra consola: `streamlit run demo/app.py`. Se abre en `http://localhost:8501/`. En la barra lateral

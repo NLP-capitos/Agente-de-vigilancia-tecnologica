@@ -407,9 +407,19 @@ escucha en `127.0.0.1` y solo abre fuentes de la lista blanca (`config/fuentes.y
 python -m vigilancia.vivo servidor                                  # http://127.0.0.1:8091/
 python -m vigilancia.vivo vigilar --intervalo 300 --presupuesto 20  # correos en data/vivo/buzon/
 python -m vigilancia.vivo navegar --perfil A --pasos 6              # el LLM recorre el sitio paso a paso
-powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 iniciar   # o todo junto: iniciar, subir, estado, parar
 ```
 
+**Forma recomendada (todo junto):** `demo_vivo.ps1` levanta el LLM, la página y el agente en segundo plano.
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 reiniciar  # empieza de cero: archiva la corrida anterior y publica 6 documentos
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 estado     # qué decidió el agente frente a lo esperado (~2 min por documento)
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 subir      # publica los otros 6 documentos del kit
+powershell -ExecutionPolicy Bypass -File scripts/demo/demo_vivo.ps1 parar      # apaga todo
+```
+
+Use `reiniciar` y no `iniciar`: el zip de datos trae una corrida anterior en `data/vivo/`, y con `iniciar` el agente
+la continúa sin nada nuevo que analizar. `reiniciar` la mueve a `data/vivo_<fecha>/` y arranca con la página precargada.
 El kit de documentos de la demo (`data/vivo_demo/`) va en el zip de datos.
 
 **Consulta bajo demanda:** un archivo (PDF, HTML o TXT) o un enlace, evaluado para uno o los dos perfiles.
