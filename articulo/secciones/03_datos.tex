@@ -1,16 +1,14 @@
-%% 3. Datos: corpus, perfiles, muestra, anotación, acuerdo, oro y etiquetas de LLM.
-%% Cifras: docs/informe_borrador.md (secciones 2 y 3), docs/bitacora_informe.md,
-%% reportes/acuerdo_{piloto,dev,test,validacion_llm}.md, reportes/test/resumen.md y control_claude.md.
 \section{Datos}
 \label{sec:datos}
-
-\subsection{Corpus}
+\subsection{Fuentes y composición del corpus}
 \label{sec:corpus}
 
-El corpus tiene 17.509 documentos de seis fuentes, 7.046 de ellos en español (Tabla~\ref{tab:corpus}). La normativa colombiana, con resoluciones y circulares de la Comisión de Regulación de Energía y Gas (CREG)~\cite{creg2026gestor} y acuerdos técnicos del Consejo Nacional de Operación (CNO)~\cite{cno2026acuerdos}, cubre regulación y operación. Tres revistas colombianas de ingeniería~\cite{unal2026revistas}, arXiv~\cite{arxiv_tou} y OpenAlex~\cite{openalex2026} cubren la innovación. Los avisos de CISA en formato CSAF~\cite{cisa2026csaf} cubren la ciberseguridad de sistemas de control industrial (ICS). Usamos una fuente estadounidense porque Colombia no publica avisos equivalentes en texto~\cite{mintic2026colcert}, y el 94,1\% de los avisos que indican países dice que el equipo se usa en todo el mundo. ATT\&CK for ICS~\cite{mitre2026attack} entra como base de conocimiento y no se clasifica.
+El corpus del proyecto está compuesto por documentos en español e inglés relacionados con la innovación, la regulación y la seguridad de la infraestructura. Para su construcción, seleccionamos fuentes que incluyen normativa del sector, procedimientos técnicos, investigaciones científicas y avisos de vulnerabilidades en sistemas industriales. También incluimos documentos que no están directamente relacionados con los intereses de las empresas, como regulaciones del sector del gas y artículos de ingeniería general. Esto nos permite evaluar si el agente es capaz de diferenciar entre información relacionada con el sector y aquella que realmente es relevante para las actividades y necesidades de cada empresa.
+
+La primera entrega describía 15.842 documentos. Durante la construcción se consultaron directamente los listados anuales de la CREG, se conservaron más actos normativos y se limpiaron los registros de varias fuentes. La instantánea documentada el 14 de octubre de 2026 contiene \textbf{17.509 documentos}, de los cuales 7.046 se presentan en español. Esta es la cifra utilizada aquí para describir el corpus implementado; el valor anterior se mantiene únicamente como antecedente de la propuesta. 
 
 \begin{table}[t]
-  \caption{Composición del corpus.}
+  \caption{Composición del corpus por fuente.}
   \label{tab:corpus}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -32,20 +30,29 @@ El corpus tiene 17.509 documentos de seis fuentes, 7.046 de ellos en español (T
   \end{tabular}
 \end{table}
 
-Las decisiones de construcción fueron estas. \emph{CREG}: hay 3.074 actos, frente a los 1.120 de la propuesta, porque el Gestor Normativo carga por JavaScript el listado de cada año y ahora se piden esos listados directamente; la descarga se cortó en unos 3.150 de 3.306 actos y, por decisión del equipo, no se reintentaron los fallidos. \emph{Gas}: la normativa de gas se conserva como negativo difícil, porque usa el mismo vocabulario regulatorio. \emph{Idioma}: en las revistas se toma del resumen guardado; en OpenAlex se completó en unos 440 registros contando palabras vacías. \emph{Limpieza}: reparación de caracteres mal codificados, título real de cada acto de la CREG y eliminación de duplicados por URL y SHA-256.
+La normativa de la CREG y del CNO cubre regulación y operación; las revistas colombianas, arXiv y OpenAlex aportan investigación científica. CISA reúne avisos de ciberseguridad industrial. MITRE ATT\&CK for ICS se usa como contexto y no como documento a clasificar \cite{creg2026gestor,cno2026acuerdos,unal2026revistas,arxiv_tou,openalex2026,cisa2026csaf,mitre2026attack}.
 
-\subsection{Perfiles y taxonomía}
+\subsection{Unidad de análisis y normalización}
+
+Cada documento del corpus cuenta con un identificador único \texttt{doc\_id}. Debido a que la información proviene de diferentes fuentes, los documentos se organizaron bajo una estructura común que incluye su origen, fecha, idioma, título, resumen, texto disponible, enlace, licencia y metadatos.
+
+La cantidad de información disponible varía según la fuente. En los documentos normativos se puede contar con el texto completo, mientras que en las publicaciones científicas generalmente se dispone del resumen. En los avisos de CISA se incluye la descripción y las vulnerabilidades reportadas. Esta diferencia se tuvo en cuenta al comparar el desempeño del agente utilizando el texto disponible frente al uso exclusivo del título y el resumen.
+
+Durante la preparación de los datos se unificaron los formatos de fechas e idiomas, se corrigieron problemas de codificación y espacios, y se eliminaron documentos duplicados mediante la URL y SHA-256. También se conservaron los enlaces a las fuentes originales.
+
+A diferencia de otros procesos de limpieza de texto, se mantuvieron los términos técnicos, los identificadores de vulnerabilidades, los números de resoluciones y las referencias a equipos, debido a que esta información puede ser importante para determinar la relevancia de un documento según el perfil de cada empresa.
+
+
+
+\subsection{Perfiles empresariales y taxonomía}
 \label{sec:perfiles}
 
-Los dos perfiles describen empresas ficticias y están congelados en su versión 1.0. La descripción de cada empresa y la prioridad de cada área vienen sin cambios de la propuesta (Tabla~\ref{tab:perfiles}); el equipo agregó la descripción de cada área desde el punto de vista del perfil, el segundo proyecto de A y los responsables, con correos de prueba.
-\begin{itemize}
-  \item \textbf{Perfil A (redes)}: transmisión y distribución, sin plantas. Proyectos A1, digitalización de subestaciones (IEC 61850, relés digitales, telecontrol), y A2, medición inteligente (AMI) y reducción de pérdidas.
-  \item \textbf{Perfil B (plantas)}: generador con un parque solar con baterías y un proyecto eólico, sin redes de distribución. Proyectos B1, solar con baterías, y B2, eólico.
-\end{itemize}
-Los tipos de hallazgo son cambio regulatorio, oportunidad, vulnerabilidad o amenaza, resultado de investigación y nueva tecnología; en la anotación existe además \emph{ninguno}.
+La relevancia se define con respecto a \emph{activos, actividades y proyectos}, no a la mera aparición de una palabra del sector. El perfil A opera transmisión y distribución de energía eléctrica, redes y subestaciones, y prioriza la gestión técnica, la digitalización y la ciberseguridad OT. El perfil B opera un parque fotovoltaico con almacenamiento estacionario mediante baterías y contempla un proyecto eólico. No se le atribuyen redes de distribución, centrales térmicas, hidroeléctricas ni tecnologías de generación no declaradas.
+
+La taxonomía comprende seis áreas: T1 generación eléctrica; T2 transmisión, distribución y redes; T3 almacenamiento eléctrico estacionario; T4 ciberseguridad industrial u OT; T5 operación, digitalización y mantenimiento; y T6 regulación y mercado eléctrico. La anotación temática es multietiqueta, de manera que un acuerdo sobre pruebas de conexión de una planta solar puede abarcar T1, T2 y T5. La asignación de un área no garantiza una alta relevancia; por ejemplo, un documento sobre generación térmica puede pertenecer a T1 y seguir teniendo baja prioridad para el perfil B.
 
 \begin{table}[t]
-  \caption{Áreas de la taxonomía y prioridad por perfil. P: prioritaria (peso 1); S: secundaria (peso 0,5); --: sin interés (peso 0). El peso multiplica el puntaje de cada área cuando un enfoque combina áreas en un puntaje por perfil.}
+  \caption{Prioridad por área y perfil: P, prioritaria (1); S, secundaria (0,5); --, sin interés (0).}
   \label{tab:perfiles}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -63,24 +70,25 @@ Los tipos de hallazgo son cambio regulatorio, oportunidad, vulnerabilidad o amen
   \end{tabular}
 \end{table}
 
+
 \subsection{Muestra anotada y particiones}
 \label{sec:muestra}
 
-La muestra de 600 documentos es estratificada, con semilla 20261016. Por fuente tiene 115 de la CREG, 60 del CNO, 125 de revistas, 125 de CISA, 100 de arXiv y 75 de OpenAlex. El CNO está sobrerrepresentado porque trae los acuerdos de ciberseguridad y de pruebas de plantas, y OpenAlex tiene un estrato propio, en respuesta a un comentario del profesor. Dentro de cada fuente hay tres subestratos: 250 documentos \emph{sensibles}, con la mayor diferencia entre los puntajes de A y B según dos líneas base (E1 y E3, sección~\ref{sec:lineasbase}); 175 \emph{altos}, con relevancia combinada en el percentil 70 o más, y 175 \emph{bajos}. Cada documento guarda su peso de inclusión, con el que se ponderan las métricas que dependen de la prevalencia. La partición es de 180 documentos de desarrollo (dev) y 420 de prueba (test), estratificada por fuente y subestrato; el piloto son 60 documentos de dev. 311 de los 600 están en español.
+Para la evaluación del agente se seleccionó una muestra estratificada de 600 documentos, utilizando la semilla 20261016 para garantizar que el proceso de selección pueda reproducirse. La muestra está compuesta por 115 documentos de la CREG, 60 del CNO, 125 de revistas colombianas, 125 de CISA, 100 de arXiv y 75 de OpenAlex. Se dio una mayor representación al CNO debido a la importancia de sus acuerdos sobre ciberseguridad y pruebas de plantas eléctricas. Los documentos se distribuyeron en tres grupos según los puntajes obtenidos mediante las líneas base E1 y E3: 250 documentos con posibles diferencias de relevancia entre los perfiles, 175 con puntajes altos de relevancia y 175 con puntajes bajos. Debido a que la selección no es proporcional a la distribución del corpus, se utilizaron pesos de inclusión para el cálculo de las métricas correspondientes.
+La muestra se dividió en 180 documentos para desarrollo y 420 para prueba. Dentro del conjunto de desarrollo se utilizaron 60 documentos para realizar el piloto de anotación. Del total de 600 documentos, 311 están en español.
+Para responder la segunda pregunta de investigación, se estableció como objetivo contar con al menos 140 documentos que fueran relevantes para una empresa y no para la otra. Sin embargo, la cantidad estimada inicialmente era insuficiente. Por esta razón, se utilizó Claude para seleccionar 108 candidatos adicionales: 45 de CISA, 33 de la CREG, 28 del CNO y 2 de OpenAlex. Estos documentos fueron anotados por una persona sin conocer el perfil sugerido por Claude. Debido a que su selección no fue aleatoria, los resultados de PI2 se presentan tanto con la muestra original como con los documentos adicionales. Este último grupo se utilizó exclusivamente para la evaluación, sin intervenir en el entrenamiento ni en el ajuste del agente.
 
-\paragraph{Lote dirigido de sensibles.} La meta era tener al menos 140 documentos sensibles al perfil en test (relevantes para un perfil y no para el otro), para que PI2 tuviera un intervalo de unos $\pm 8$ puntos. Con las etiquetas de un anotador, la proporción observada proyectaba unos 63. Por eso Claude, un LLM comercial, eligió 108 candidatos fuera de todas las muestras: 45 de CISA, 33 de la CREG, 28 del CNO y 2 de OpenAlex. Una persona los anotó sin ver qué perfil creía Claude que aplicaba, y solo cuenta su etiqueta. Es una selección no aleatoria, sin peso de inclusión, así que PI2 se reporta con y sin este lote. Son documentos de test: no se usan para entrenar ni para ajustar nada.
-
-\subsection{Guía, anotación y acuerdo}
+\subsection{Anotación y conjunto de referencia}
 \label{sec:anotacion}
 
 Para cada documento se anota la relevancia para A y para B (1 a 5), las áreas, el tipo de hallazgo, una casilla de duda y notas. La pregunta de fondo de la escala es a quién de la empresa se le reenviaría el documento: 5 si toca un proyecto o un área prioritaria y la empresa tiene que actuar; 4 si se puede nombrar a la persona a quien se le reenvía; 3 si es del tema pero no se sabe a quién mandárselo; 2 si es del sector pero no le sirve a esta empresa, y 1 si no tiene relación. Relevante es 4 o 5, así que la línea que más importa es la que separa el 3 del 4. La guía tiene además reglas para los actos particulares de otra empresa (nota 2 o 1), la normativa solo de gas (1), los avisos de CISA según el tipo de equipo y la investigación según qué tan aplicable es.
 
 El piloto de 60 documentos lo anotaron los tres integrantes con la guía v1. El acuerdo binario quedó muy por debajo de la meta de 0,6 (Tabla~\ref{tab:acuerdo}). Encontramos varias causas: cada anotador calibraba distinto el 4 (uno marcó 19 relevantes para A y otro 4), no se reconocían los actos particulares de otra empresa, hubo A y B invertidos, y los avisos de equipos genéricos recibían notas de 1 a 4. La guía v2, confirmada por los tres el 20 de octubre, exige poder nombrar a quién se le reenvía el documento para dar un 4, trae frases para reconocer los actos particulares y una tabla por tipo de equipo para CISA, y define mejor T3 y T5. La aplicación de anotación recuerda ``A = redes, B = plantas'' y no deja guardar un tipo incoherente con las notas.
 
-Dev (los 120 documentos fuera del piloto) y test se anotaron con la guía v2 en pares rotativos: cada documento lo anotan dos personas. El acuerdo se calculó y guardó antes de cualquier consenso~\cite{cohen1960kappa,hayes2007alpha}. La guía v2 sube mucho el acuerdo, pero el $\kappa$ binario sigue por debajo de 0,6, salvo B en test (0,59). En la escala de 1 a 5 el acuerdo es bueno ($\alpha$ ordinal de 0,73 a 0,80), así que el desacuerdo está sobre todo en el corte entre 3 y 4. Con pocos positivos, un acuerdo bruto alto convive con un $\kappa$ bajo~\cite{feinstein1990paradox}. El par con más acuerdo llega a $\kappa$ = 0,71 (A) y 0,80 (B) en test, y el de menos a 0,33 y 0,48. Un anotador marca muchos más relevantes que los otros dos: en test, 80 en A y 57 en B de sus 280 documentos, frente a 25 y 25 de otro. T3 y T5 son las áreas con menos acuerdo.
+Dev (los 120 documentos fuera del piloto) y test se anotaron con la guía v2 en pares rotativos: cada documento lo anotan dos personas. El acuerdo se calculó y guardó antes de cualquier consenso~\cite{cohen1960kappa,hayes2007alpha}. La guía v2 sube mucho el acuerdo, pero el $\kappa$ binario sigue por debajo de 0,6, incluido B en test (0,59). En la escala de 1 a 5 el acuerdo es bueno ($\alpha$ ordinal de 0,73 a 0,80), así que el desacuerdo está sobre todo en el corte entre 3 y 4. Con pocos positivos, un acuerdo bruto alto convive con un $\kappa$ bajo~\cite{feinstein1990paradox}. El par con más acuerdo llega a $\kappa$ = 0,71 (A) y 0,80 (B) en test, y el de menos a 0,33 y 0,48. Un anotador marca muchos más relevantes que los otros dos: en test, 80 en A y 57 en B de sus 280 documentos, frente a 25 y 25 de otro. T3 y T5 son las áreas con menos acuerdo.
 
-\begin{table}[t]
-  \caption{Acuerdo entre anotadores antes del consenso. $\kappa$ binario: media de los pares (relevante = nota 4 o 5). $\alpha$: Krippendorff ordinal en la escala 1--5. Áreas: $\kappa$ binario medio por área. Tipo: $\alpha$ nominal.}
+\begin{table}[H]
+  \caption{Acuerdo antes del consenso. $\kappa$ binario medio por pares (relevante: 4 o 5); $\alpha$ ordinal (notas 1--5). Áreas: $\kappa$ binario medio; tipo: $\alpha$ nominal.}
   \label{tab:acuerdo}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
@@ -108,24 +116,22 @@ Dev (los 120 documentos fuera del piloto) y test se anotaron con la guía v2 en 
 
 Dos observaciones sobre test. Los tiempos de guardado de dos anotadores son mucho más cortos que en dev (mediana de unos 5~s entre documentos, frente a unos 110~s), porque gran parte se guardó en bloque. Y dos filas venían marcadas por su autor como sugerencia de una IA y no como anotación humana; se quitaron, y esos documentos quedan con la etiqueta del otro anotador del par.
 
-\subsection{Consenso y oro}
+\subsection{Consenso}
 \label{sec:oro}
 
-La regla para armar el oro se fijó antes de mirar resultados: si el documento pasó por consenso, manda la etiqueta del consenso; si no, la mediana de las notas de los anotadores redondeada hacia abajo, las áreas marcadas por al menos la mitad y el tipo más frecuente.
+Para construir el conjunto de referencia se establecieron las reglas antes de conocer los resultados de los modelos. En los documentos revisados por consenso se utilizó la clasificación acordada. En los demás casos se tomó la mediana de las calificaciones, redondeada hacia abajo. Para las áreas temáticas se conservaron aquellas seleccionadas por al menos la mitad de los anotadores y, para el tipo de hallazgo, se utilizó el más frecuente. En el conjunto de desarrollo se revisaron por consenso 92 documentos, de los cuales 54 correspondían a desarrollo y 38 al piloto. En 11 casos, la calificación acordada estaba fuera del rango de las notas originales, por lo que se ajustó a dicho rango con la aprobación del equipo. El conjunto de referencia de desarrollo quedó conformado por 180 documentos con etiquetas humanas, de los cuales 19 son relevantes para A y 17 para B.
 
-En dev, las personas resolvieron 92 documentos (54 de dev con desacuerdo binario o duda y 38 del piloto). En 11 casos la nota acordada quedaba fuera del rango que habían puesto los anotadores; se ajustó a ese rango, con confirmación del equipo. El oro de dev tiene 180 documentos, todos con etiquetas humanas: 19 relevantes para A y 17 para B.
+En el conjunto de prueba se revisaron 186 documentos: 100 por desacuerdos en la relevancia y 86 por dudas durante la anotación. Se identificaron 17 casos en los que la calificación acordada estaba fuera del rango original. A diferencia del conjunto de desarrollo, se decidió conservar las notas del consenso sin realizar ajustes. De los 420 documentos de prueba, 35 son relevantes para A y 45 para B. En el lote adicional, 57 son relevantes para A y 44 para B. En total se obtuvieron 157 documentos sensibles al perfil, superando la meta de 140. De estos, 80 son relevantes únicamente para A y 77 únicamente para B. Los 108 documentos del lote adicional y un documento del conjunto de prueba cuentan con una sola anotación.
 
-En test, el consenso cubrió 186 documentos (100 con desacuerdo binario y 86 solo con duda). Hubo 17 notas fuera del rango de los anotadores; en 4 de ellas los dos anotadores habían puesto 4 en A y el consenso dejó el documento como no relevante. El equipo decidió respetar el consenso tal cual, sin el ajuste al rango de dev, y lo reportamos como una diferencia de procedimiento. El oro de test tiene 35 relevantes para A y 45 para B en los 420 documentos, y 57 y 44 en el lote dirigido. Hay 157 documentos sensibles al perfil (66 en test y 91 en el lote dirigido), por encima de la meta de 140: 80 son relevantes solo para A y 77 solo para B. Los 108 del lote y un documento de test tienen un solo anotador.
-
-\subsection{Etiquetas de un LLM, siempre aparte}
+\subsection{Etiquetas auxiliares de un LLM}
 \label{sec:etiquetasllm}
 
-El agente evaluado es un LLM, así que un LLM no debe poner ni sugerir etiquetas de los 600 documentos de evaluación. Hubo excepciones aprobadas, todas en archivos aparte con el anotador \texttt{claude} y reportadas como etiquetas de LLM (Tabla~\ref{tab:conjuntos}). La muestra extra de 200 la pidió el profesor para llegar a 800 documentos; la etiquetó Claude con la guía v2 y se validó contra una persona en 40 documentos, que los anotó sin ver las etiquetas del LLM: $\kappa$ binario de 0,84 en A (98\% de acuerdo) y 0,54 en B (92\%), y $\kappa$ ponderado en la escala 1--5 de 0,85 en los dos perfiles. Con esas etiquetas solo se entrenan o ajustan líneas base. Los lotes nivelados por tema (462 documentos) tienen una debilidad: 82 de sus 97 relevantes para B son normas de la CREG o del CNO, así que un clasificador puede aprender que ``norma'' equivale a B.
+Las etiquetas usadas para evaluar el agente se separaron de las producidas por otro modelo de lenguaje. Hubo excepciones aprobadas, todas en archivos aparte con el anotador \texttt{claude} y reportadas como etiquetas de LLM (Tabla~\ref{tab:conjuntos}). La muestra extra de 200 la pidió el profesor para llegar a 800 documentos; la etiquetó Claude con la guía v2 y se validó contra una persona en 40 documentos, que los anotó sin ver las etiquetas del LLM: $\kappa$ binario de 0,84 en A (98\% de acuerdo) y 0,54 en B (92\%), y $\kappa$ ponderado en la escala 1--5 de 0,85 en los dos perfiles. Con esas etiquetas solo se entrenan o ajustan líneas base. Los lotes nivelados por tema (462 documentos) tienen una debilidad: 82 de sus 97 relevantes para B son normas de la CREG o del CNO, así que un clasificador puede aprender que ``norma'' equivale a B.
 
 En test, uno de los integrantes no había podido anotar su parte, y con aval del docente Claude etiquetó esos 280 documentos. La parte humana llegó al día siguiente, así que el oro de test es 100\% humano y las etiquetas de Claude quedaron solo como control: frente al oro, en esos 280 documentos, dan $\kappa$ binario de 0,87 en A y 0,85 en B (98\% de acuerdo en los dos), con menos relevantes que el oro (18 frente a 23 en A y 22 frente a 29 en B).
 
-\begin{table}[t]
-  \caption{Conjuntos etiquetados y su uso. Relev.: documentos con nota 4 o 5 para A / B.}
+\begin{table}[H]
+  \caption{Conjuntos etiquetados y su uso. Relev.: notas de 4 o 5 en A / B.}
   \label{tab:conjuntos}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
@@ -150,3 +156,4 @@ En test, uno de los integrantes no había podido anotar su parte, y con aval del
 \label{sec:instantanea}
 
 Para la vigilancia continua generamos una instantánea local de 139~MB: un sitio estático con una página índice por fuente y semana ISO, y una página por documento. Las normas citadas (``Resolución CREG N de AAAA'', ``Acuerdo N'') quedan enlazadas cuando están en el corpus, así que la normativa base le llega al agente por enlaces y no como una base de conocimiento aparte. El sitio se sirve en una dirección local, que es el único dominio de la lista blanca.
+

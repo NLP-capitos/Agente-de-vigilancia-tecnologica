@@ -1,10 +1,14 @@
-%% 6. Discusión: análisis de errores (dev y test), lectura de resultados, limitaciones,
-%% consideraciones éticas y desviaciones.
-%% Errores de dev: reportes/errores_dev.md. Errores de test: reportes/test/errores_test.md (25 nov 2026).
 \section{Discusión}
 \label{sec:discusion}
+\subsection{Qué demuestra la evaluación y qué no}
 
-\subsection{Análisis de errores}
+Los resultados muestran que el perfil empresarial tiene un efecto importante sobre la clasificación. El agente completo obtiene mejores resultados de F1 y AUC-PR que las líneas base evaluadas, y retirar el perfil reduce tanto la clasificación general como la discriminación de casos sensibles. Esta observación respalda la motivación del proyecto: la relevancia de un documento no debería decidirse únicamente por la presencia de términos del sector eléctrico, sino en relación con los activos y las actividades de quien lo recibe.
+
+Sin embargo, conviene precisar el alcance de esa evidencia. Las notas humanas no reflejan una verdad física incontrovertible: representan decisiones de relevancia con criterios operativos, ajustados mediante una guía y un proceso de consenso. El acuerdo inicial, especialmente en el piloto, fue bajo. Ese resultado no invalida el estudio, pero confirma que la tarea implica ambigüedad y que el juicio puede cambiar cuando se comprende mejor el uso concreto de una tecnología. La referencia final es más consistente que una anotación aislada precisamente porque exige resolver discrepancias.
+
+La mejora de PI1 tampoco permite concluir que el agente ya sea una solución autónoma lista para despliegue. En PI3, la misma tecnología que juzga adecuadamente muchos documentos se comporta peor cuando decide qué fuentes recorrer. Esta diferencia es una contribución del experimento: separa dos etapas que suelen mezclarse en una sola medición agregada. Una herramienta puede clasificar bien los documentos \emph{que ve} y aun así ser una herramienta incompleta de vigilancia si deja de visitar los lugares donde se publican hallazgos relevantes.
+
+\subsection{Análisis de errores por etapa}
 \label{sec:errores}
 
 \paragraph{Dev.} Con el umbral de F1 máximo, el agente cometió 9 falsos negativos (FN) y 8 falsos positivos (FP) en A, y 3 FN y 9 FP en B. Tres patrones explicaban casi todo. Primero, en CISA la ficha clasificaba mal el equipo (7 de los 12 FN): equipos de red o de subestación (teleprotección, multiplexores, switches) y un controlador eólico quedaban como ``automatización genérica'', ``otro sector'' o ``generación renovable'', y la nota heredaba el error; el aviso casi nunca dice dónde se usa el equipo. Segundo, la normativa general o de otra empresa se sobrestimaba (9 de los 17 FP, sobre todo de la CREG). Tercero, los procedimientos del CNO que obligan a la vez a plantas y a activos de transmisión se subestimaban en A: el agente leía ``plantas de generación'' y descartaba.
@@ -12,7 +16,7 @@
 \paragraph{Test.} Con el umbral congelado hay 59 errores en los 420 documentos: 8 FN y 18 FP en A, y 10 FN y 23 FP en B. Analizamos 50, sorteados con semilla fija en proporción al perfil, al tipo de error y a la fuente, y le asignamos a cada uno una sola causa, la que decide el error (Tabla~\ref{tab:errores}). Los tres patrones de dev siguen, y aparecen dos nuevos.
 
 \begin{table}[t]
-  \caption{Causas de 50 errores del agente en test, por perfil y tipo de error (reportes/test/errores\_test.md). Entre paréntesis, los errores analizados en cada grupo.}
+  \caption{Causas de 50 errores en test, por perfil y tipo (reportes/test/errores\_test.md). Entre paréntesis, el número de errores analizados.}
   \label{tab:errores}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -44,35 +48,26 @@
   \item \textbf{Etiquetas dudosas.} 4 de los 50 (8\%) tienen una nota del oro discutible según la guía, todas en B y en la línea entre 3 y 4: dos artículos casi iguales sobre el seguimiento del punto de máxima potencia de un panel solar tienen oro 4 y 3. Aun descontándolos, el agente causa la gran mayoría de los errores.
 \end{itemize}
 
-\subsection{Lectura de los resultados}
-\label{sec:lectura}
+\subsection{Interpretación de PI2 y relevancia marginal}
 
-\paragraph{El perfil explícito es lo que hace funcionar al agente.} Es la conclusión más clara de las ablaciones: sin el perfil, el F1 en test cae de 0,73 a 0,45 en A y de 0,55 a 0,35 en B, y PI2 por decisión cae de 68\% a 14\%. El agente usa el perfil, no solo el tema. Esto responde al vacío que motivó el proyecto: un sistema en el que el perfil es una entrada y el mismo documento se juzga frente a perfiles distintos. Separar la ficha sin perfil redujo el sesgo que observamos en el piloto, cuando el perfil hacía que el modelo leyera cada equipo como propio, pero la ficha es también el punto débil en CISA.
+El orden correcto (92\,\%) es mayor que el porcentaje de decisiones binarias correctas (68--69\,\%). El agente suele reconocer a qué empresa le sirve más el documento, pero en algunos casos falla al aplicar el umbral. Los 157 casos incluyen una muestra dirigida; por eso no se puede extrapolar esa proporción al flujo real de documentos.
 
-\paragraph{Más reglas no ayudaron.} Con un modelo de 8B, las versiones con más reglas (v5, v6 y v10) o con ejemplos parecidos en el prompt (v9) no mejoraron a v3 en dev; los ejemplos anclaban la nota al ejemplo y producían más falsas alarmas en A, en línea con lo que se sabe de la inestabilidad de los ejemplos en el prompt~\cite{zhao2021calibrate}. Las cuatro paráfrasis tampoco superaron a la original. Los errores de test se concentran en aplicar la regla de reenvío, que es justo donde las personas tienen menos acuerdo.
+\subsection{Costos, calibración y carga de alertas}
 
-\paragraph{La agencia no ayudó.} Al evaluar documentos sueltos, ReAct cuesta un 50\% más de páginas y empeora A; en dev no usó ninguna herramienta en más de la mitad de las evaluaciones, y ATT\&CK tampoco aporta. En la vigilancia continua, darle al agente la decisión de qué fuentes revisar no bajó el costo por hallazgo en A y perdió la mayoría de los relevantes de B (23\% frente a 74\% del recorrido fijo). Con este modelo y este presupuesto, la parte que funciona es la evaluación condicionada al perfil; la planificación de la búsqueda necesita más trabajo.
+La calibración mejoró en B y el escalamiento fue de 6--10\,\%. Los costos representan preferencias del experimento, no valores monetarios de una empresa. La precisión de las notificaciones autónomas (20--22\,\%) muestra que aún se generarían alertas innecesarias. Una cobertura mínima de las fuentes importantes podría reducir las omisiones sin depender por completo de la selección del agente.
 
-\paragraph{A y B.} En dev, A parecía el perfil difícil; en test, ponderado, el agente rinde mejor en A que en B. En B, su ventaja depende de cómo se mida: es clara en F1 y \aucpr{} ponderados, se reduce sin ponderar (0,80 frente a 0,69 de SetFit) y no es significativa con McNemar frente a E3 y SetFit. Con 35 y 45 relevantes, no sacamos más conclusiones que esas.
+\subsection{Fidelidad de evidencia y revisión}
 
-\subsection{Limitaciones}
-\label{sec:limitaciones}
+El 91\,\% de las justificaciones fue considerado fiel, pero en el 81\,\% los fragmentos sustentaban la decisión. Una cita literal no basta para demostrar que un documento le sirve a una empresa. RAGAS complementa la revisión, pero también depende de un modelo de lenguaje \cite{es2024ragas}.
 
-\begin{itemize}
-  \item \textbf{Pocos relevantes}: 19 y 17 en dev, y 35 y 45 en test. Los intervalos son anchos y las diferencias entre dev y test pueden ser ruido.
-  \item \textbf{Acuerdo humano moderado}: el $\kappa$ binario de test es 0,49 en A y 0,59 en B. Eso pone un techo a cualquier sistema, sobre todo en el corte entre 3 y 4.
-  \item \textbf{Etiquetas y jueces LLM}: la muestra extra, los lotes de entrenamiento, el pool y la revisión de fidelidad del nivel 2 usan etiquetas de Claude, y el juez de RAGAS es el mismo modelo que escribió la justificación. Las cifras de PI3 dependen de ellas.
-  \item \textbf{Lote dirigido}: es una selección no aleatoria, anotada por una sola persona.
-  \item \textbf{Procedimiento de anotación}: el consenso de test se respetó tal cual y el de dev se ajustó al rango de los anotadores; y dos anotadores guardaron gran parte de test en bloque.
-  \item \textbf{Fidelidad}: las 100 decisiones revisadas no incluyen documentos de la muestra de 600 ni del lote dirigido.
-  \item \textbf{Cómputo}: con 4~GB de VRAM, razonar antes de la nota costaba casi cuatro veces más por evaluación, y SetFit y XLM-R necesitaron embeddings congelados y textos de 256 tokens.
-  \item \textbf{Lectura parcial}: de la normativa larga solo se leen el encabezado y la parte resolutiva, y los avisos de CISA no traen el tipo de producto.
-  \item \textbf{Reglas escritas a mano}: la guía y las reglas del prompt están pensadas para A y B; un perfil nuevo exigiría revisarlas.
-  \item \textbf{Corpus}: CISA no es una fuente colombiana, los negativos de arXiv son de temas muy lejanos y las muestras de arXiv y OpenAlex son pequeñas frente a su volumen real.
-\end{itemize}
+\subsection{Amenazas a la validez}
 
-\subsection{Consideraciones éticas}
+Los 35 positivos de A y 45 de B en test dejan intervalos amplios. McNemar no muestra diferencias significativas frente a SetFit en A ni frente a SetFit y E3 en B. El acuerdo humano es moderado y los perfiles son ficticios: no representan todas las empresas del sector. Además, algunas fuentes solo ofrecen resúmenes y algunos cortes por idioma o fuente tienen pocos positivos. Las etiquetas auxiliares de LLM se mantienen separadas del oro humano del nivel 1; el nivel 2 tiene la limitación de usar revisores LLM. La precisión de la simulación no equivale a una medición del ahorro de horas de un analista. Los notebooks conservan las salidas de evaluación, sin necesidad de repetir la inferencia.
+
+\subsection{Consideraciones éticas y prácticas}
 \label{sec:etica}
+
+\paragraph{Asistencia durante el proyecto.} Se utilizó Claude (Anthropic) como apoyo para escribir y revisar código, preparar borradores de documentos y del artículo, y realizar las tareas de anotación y revisión descritas en la metodología. Los autores son responsables del contenido y los resultados.
 
 \paragraph{Uso de LLM para etiquetar y revisar.} El agente evaluado es un LLM, así que evitamos que otro LLM pusiera o sugiriera etiquetas del conjunto de evaluación. Las excepciones fueron aprobadas y quedaron declaradas (sección~\ref{sec:etiquetasllm}): la muestra extra y los lotes de entrenamiento, 40 documentos de dev que solo entraron a un oro provisional, 280 documentos de test con aval del docente que al final solo sirvieron de control, y la revisión del nivel 2, autorizada el 20 de noviembre. El oro de dev y el de test son 100\% humanos. Las etiquetas de Claude siempre están en archivos aparte y se reportan como etiquetas de LLM.
 

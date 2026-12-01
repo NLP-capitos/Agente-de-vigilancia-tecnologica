@@ -7,9 +7,10 @@ Rubén Francisco Manrique y Sandra Rueda.
 
 | Entregable | Dónde |
 | --- | --- |
-| Video de la presentación (20 min) | [PENDIENTE: enlace de YouTube] |
-| Datos, etiquetas y predicciones (`datos_vigilancia.zip`) | [PENDIENTE: enlace] |
-| Artículo | [PENDIENTE: enlace al PDF]. Fuente LaTeX en [articulo/](articulo/) |
+| Video de la presentación | https://www.youtube.com/watch?v=KKh2mqmMqkI |
+| Video de la demo (cómo ejecutarla) | https://youtu.be/Vhj_YRwtFFE |
+| Datos, etiquetas y predicciones (`datos_vigilancia.zip`) | En la entrega del curso, junto al artículo |
+| Artículo | PDF en la entrega del curso. Fuente LaTeX en [articulo/](articulo/) |
 | Notebooks ejecutados, con salidas | [notebooks/](notebooks/) |
 
 ## El proyecto
@@ -172,7 +173,7 @@ abajo recalculan esas cifras desde los mismos archivos; no ajustan nada. Todo us
 ### A. Rápido: desde las predicciones congeladas (sin GPU ni LLM)
 
 1. Instale el entorno de Python (paso 1 de la instalación). llama.cpp y los modelos no hacen falta.
-2. Descargue `datos_vigilancia.zip` ([PENDIENTE: enlace]) y descomprímalo en la raíz del repositorio. Llena `data/`,
+2. Tome `datos_vigilancia.zip` (va en la entrega del curso) y descomprímalo en la raíz del repositorio. Llena `data/`,
    `anotaciones/`, `predicciones/`, `umbrales/` y `reportes/`, y deja `LEEME_DATOS.md` con qué es cada archivo, de qué
    fuente sale y con qué licencia.
 3. Ejecute los notebooks en este orden:
@@ -444,7 +445,7 @@ Sin el LLM, todo funciona salvo evaluar: el modo «solo prompt» muestra lo que 
 
 ## Licencias
 
-- **Código:** MIT ([LICENSE](LICENSE)). [PENDIENTE: confirmar con el equipo]
+- **Código:** MIT ([LICENSE](LICENSE)).
 - **Datos:** cada fuente conserva su licencia ([DATA_LICENSES.md](DATA_LICENSES.md)). En particular, los registros de DYNA
   son CC BY-NC-ND 4.0 (sin fines comerciales y sin modificar) y MITRE ATT&CK for ICS exige conservar su aviso de
   copyright.
@@ -453,12 +454,9 @@ Sin el LLM, todo funciona salvo evaluar: el modo «solo prompt» muestra lo que 
 
 ## Cómo citar
 
-[PENDIENTE: ajustar cuando esté el informe final]
-
 ```
 @misc{vigilancia_electrica_2026,
-  title  = {Agente de vigilancia tecnológica para empresas del sector eléctrico colombiano:
-            relevancia condicionada a un perfil organizacional y justificación verificable},
+  title  = {Agente de vigilancia tecnológica para empresas del sector eléctrico colombiano},
   author = {Jiménez Posada, Shaiel Mateo and Gomez Ordoñez, Santiago and Benavides Castro, Wilson Andres},
   year   = {2026},
   note   = {Proyecto del curso ISIS-4221 Procesamiento de Lenguaje Natural, Universidad de los Andes},

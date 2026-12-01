@@ -1,41 +1,38 @@
-%% 1. Introducción: problema, motivación, propuesta, preguntas y contribuciones.
 \section{Introducción}
-\label{sec:introduccion}
-
 \subsection{Problema y motivación}
 
-Una empresa del sector eléctrico necesita seguir lo que cambia a su alrededor: normas nuevas, tecnologías y vulnerabilidades de los equipos que opera. A esa práctica la llamamos vigilancia tecnológica. El problema es que la información crece más rápido que la capacidad de revisarla. La literatura científica duplica su volumen cada 17 años, aproximadamente~\cite{bornmann2021growth}, y la agencia de ciberseguridad de Estados Unidos (CISA) publicó 506 avisos sobre sistemas de control industrial en 2025, frente a 224 en 2019~\cite{cisa2026csaf}.
+La transformación del sector eléctrico colombiano no ocurre en una sola área. La incorporación de generación renovable y almacenamiento modifica los requisitos de conexión y operación, mientras que la digitalización de redes y subestaciones amplía la superficie de exposición de los sistemas de control. A estas transformaciones se suman cambios regulatorios, nuevos métodos de mantenimiento y resultados de investigación que pueden convertirse en oportunidades de inversión. Las leyes colombianas 1715 de 2014 y 2099 de 2021 forman parte de ese contexto de transición energética \cite{ley1715,ley2099}. Para una empresa, seguir estos cambios requiere observar fuentes distintas, con vocabularios, formatos y frecuencias de actualización difíciles de comparar.
 
-Revisar todo a mano no es viable, y las búsquedas por palabras clave fallan con tecnologías nuevas y con avisos que no usan el vocabulario del sector. Un filtro estricto pierde documentos importantes; uno permisivo genera tantas alertas que los analistas terminan por ignorarlas~\cite{arikkat2024ostis}. Además, la relevancia depende de quién lee: una misma resolución puede ser clave para una empresa de redes y poco útil para un generador. Por eso tratamos el problema como \emph{filtrado por perfil}~\cite{belkin1992filtering}: el perfil de la empresa es una entrada explícita, y el mismo documento se juzga frente a perfiles distintos.
+Una planta solar necesita información diferente de la que requiere un operador de transmisión o distribución. Por ejemplo, un acuerdo sobre la verificación de parámetros de generadores no es necesariamente prioritario para quien administra redes eléctricas; a la inversa, un estudio de calidad de tensión en alimentadores de distribución puede tener poca utilidad para una organización centrada en generación. Ni siquiera todos los documentos de una institución energética son relevantes: la regulación del gas, aunque comparta entidad emisora y terminología administrativa con la electricidad, puede quedar fuera de los activos examinados. Esta diferencia entre ser del sector y ser útil para una organización concreta es el problema central del proyecto.
 
-\subsection{Propuesta}
+La cantidad de información disponible agrava la dificultad. La producción científica crece de forma sostenida \cite{bornmann2021growth}; las instituciones reguladoras publican actos de alcance general y particular, y las agencias de ciberseguridad difunden avisos sobre equipos que pueden utilizarse en sectores muy diferentes. El problema no se resuelve simplemente leyendo más documentos. El tiempo de los analistas es limitado y un sistema con demasiadas alertas de escasa pertinencia puede consumir los recursos destinados a examinar hallazgos verdaderamente relevantes.
 
-Construimos un agente con un modelo de lenguaje grande (LLM) local, de pesos abiertos y con a lo sumo 8.000 millones de parámetros, que corre en el PC del equipo, con una GPU de 4~GB. Para cada documento y perfil produce seis salidas:
-\begin{enumerate}
-  \item relevancia de 1 a 5, con un umbral de decisión;
-  \item áreas de la taxonomía (multietiqueta);
-  \item proyectos de la empresa a los que afecta;
-  \item tipo de hallazgo;
-  \item una justificación con fragmentos literales del documento;
-  \item una decisión: aceptar, descartar o escalar a una persona.
-\end{enumerate}
-Funciona en tres modos: vigilancia continua sobre fuentes en lista blanca y con presupuesto de páginas, notificación al responsable del proyecto y consulta bajo demanda. Lo comparamos con seis líneas base sobre un conjunto anotado a mano para dos perfiles contrastantes: \textbf{A}, una empresa de transmisión y distribución (redes), y \textbf{B}, un generador con un parque solar con baterías y un proyecto eólico (plantas).
+Las búsquedas por palabras clave son un primer mecanismo de filtrado. Sin embargo, la aparición de nuevos términos, las diferencias de idioma y la necesidad de conocer los activos de una empresa limitan su alcance. Una alerta de seguridad puede describir un equipo industrial sin mencionar la palabra \emph{subestación}; un artículo puede estudiar baterías para vehículos sin aportar evidencia aplicable al almacenamiento estacionario. La presencia de la palabra \emph{battery} o \emph{SCADA}, por sí sola, no resuelve estas distinciones. La vigilancia tecnológica requiere combinar el contenido del documento con un perfil explícito de intereses y justificar por qué la información merece la atención de una persona.
+
+La literatura distingue desde hace décadas el filtrado continuo según intereses de largo plazo y la recuperación de información para una consulta puntual \cite{belkin1992filtering}. La vigilancia tecnológica se acerca al primer problema: nuevos documentos llegan sin que el usuario haya formulado una pregunta para cada uno. Los modelos de lenguaje permiten interpretar documentos con cierta flexibilidad, pero esa capacidad no garantiza que el sistema busque en las fuentes apropiadas, controle el costo de exploración o produzca explicaciones fieles. Por esta razón, una evaluación centrada únicamente en la exactitud de clasificación sería insuficiente.
+
+\subsection{Objetivo, alcance y contribuciones}
+
+Este trabajo diseña y evalúa un agente de vigilancia tecnológica para dos perfiles hipotéticos de empresas del sector eléctrico colombiano. El perfil A representa una empresa de transmisión y distribución, con operación de redes, subestaciones y proyectos de digitalización; el perfil B representa una empresa de generación con parque solar, almacenamiento estacionario en baterías y un proyecto eólico. Ambos perfiles son explícitos y se mantienen constantes durante los experimentos, de modo que los cambios de relevancia puedan atribuirse al contexto empresarial y no a una redefinición informal del problema.
+
+La vigilancia considerada abarca innovación, resultados de investigación, regulación y ciberseguridad de tecnología operacional. El agente clasifica cada documento en una escala de relevancia de uno a cinco, identifica áreas temáticas y tipos de hallazgo, y puede aceptar, descartar o escalar una decisión. Para examinar la utilidad real del sistema se distinguen dos condiciones: la clasificación de un documento ya suministrado y la exploración periódica de fuentes en una simulación temporal. La integración con los sistemas internos de una empresa productiva no hace parte del alcance del estudio.
+
+Las contribuciones de este trabajo son cuatro. Primero, organiza un corpus bilingüe de normativa, literatura científica y avisos de seguridad, y define dos perfiles que permiten medir la relevancia condicionada por el destinatario. Segundo, aplica un protocolo de anotación con escala ordinal, umbral binario y consenso, cuyo acuerdo se registra antes de resolver discrepancias. Tercero, compara un agente local con líneas base léxicas, supervisadas y semánticas, incluyendo estudios de sensibilidad, calibración y ablación. Cuarto, analiza una simulación de vigilancia continua donde la selección autónoma de fuentes se confronta con un recorrido fijo, bajo un presupuesto de exploración y con verificación de las justificaciones.
+
+El propósito de este trabajo no es demostrar que un modelo de lenguaje sea mejor que otros métodos de clasificación en todos los casos, sino evaluar si conocer el perfil de una empresa permite identificar información más relevante para sus actividades e intereses. Sin embargo, clasificar correctamente un documento no es suficiente. También es necesario encontrar la información a tiempo y explicar por qué resulta importante para la empresa, utilizando evidencia del propio documento. Por esta razón, evaluamos estos tres aspectos por separado, ya que un buen resultado en la clasificación no garantiza que el agente encuentre toda la información relevante en las fuentes consultadas.
 
 \subsection{Preguntas de investigación}
 
-\begin{description}
-  \item[PI1.] ¿Cómo se comparan las líneas base (palabras clave, clasificadores supervisados y similitud semántica) con el agente condicionado por el perfil, con pocos datos anotados?
-  \item[PI2.] ¿En qué medida las decisiones cambian en la dirección correcta cuando cambia el perfil, en los documentos cuya relevancia depende del perfil?
-  \item[PI3.] En vigilancia continua, ¿encuentra el agente los documentos relevantes con un costo de páginas razonable, los notifica al responsable correcto, con justificaciones fieles y una carga de alertas manejable?
-\end{description}
+El estudio se organiza en torno a las siguientes preguntas, formuladas en la propuesta original:
 
-\subsection{Contribuciones}
+\begin{enumerate}
+\item \textbf{PI1 --- Identificación de documentos relevantes.} ¿Cómo se comparan las líneas base de palabras clave, clasificación supervisada ligera y similitud semántica con un agente condicionado por perfil al decidir la relevancia, con pocos datos anotados?
+\item \textbf{PI2 --- Adaptación al perfil.} ¿En qué medida las decisiones cambian en la dirección correcta cuando se modifica el perfil empresarial, en documentos cuya relevancia depende del destinatario?
+\item \textbf{PI3 --- Utilidad de la vigilancia continua.} ¿Encuentra el agente los documentos relevantes con un costo razonable de páginas y los notifica al responsable adecuado con justificaciones fieles y una carga de alertas manejable?
+\end{enumerate}
 
-\begin{itemize}
-  \item Un conjunto de 600 documentos del sector eléctrico colombiano (normativa de la CREG y el CNO, artículos científicos y avisos de CISA), anotado por personas para dos perfiles, con el acuerdo medido antes del consenso, y un lote dirigido de 108 documentos sensibles al perfil.
-  \item Un agente local de dos pasos: una ficha del documento sin perfil y una nota por perfil, cuyos logprobs dan un puntaje que se calibra. Corre en una GPU de 4~GB, en cerca de un minuto por documento y perfil.
-  \item Una evaluación única en test frente a seis líneas base, con cuatro ablaciones, calibración con escalamiento por costo, robustez y una simulación de vigilancia de 12 semanas. En test (420 documentos, métricas ponderadas por el diseño muestral), el agente obtiene F1 de 0,73 (A) y 0,55 (B), frente a un máximo de 0,32 y 0,45 de las líneas base, y cambia en la dirección correcta en el 68\% de los documentos sensibles al perfil, frente al 47\% de la mejor línea base.
-  \item Resultados negativos que también reportamos: el ciclo ReAct, el contexto de ATT\&CK, los ejemplos en el prompt y las reglas adicionales no mejoran al agente; y cuando el agente elige qué fuentes revisar, encuentra muchos menos documentos relevantes para el generador que un recorrido fijo.
-\end{itemize}
+Las tres preguntas se relacionan, pero sus métricas no son intercambiables. PI1 mide decisiones sobre documentos conocidos. PI2 exige reconocer que el mismo texto puede tener distinta prioridad para A y B. PI3 incorpora la fase anterior de búsqueda, que puede dejar fuera documentos relevantes antes de que el clasificador los vea. Esta separación orienta la metodología y, especialmente, la interpretación de los resultados negativos.
 
-El código, la guía de anotación, los perfiles y los comandos que regeneran las tablas y figuras están en \url{https://github.com/NLP-capitos/Agente-de-vigilancia-tecnologica}; los notebooks de la carpeta \texttt{notebooks/} (01 a 05) reproducen las tablas y figuras de este artículo a partir de las predicciones congeladas, sin el LLM. La sección~\ref{sec:relacionado} revisa el trabajo relacionado; la~\ref{sec:datos} describe los datos y la anotación; la~\ref{sec:metodologia}, el agente, las líneas base y la configuración experimental; la~\ref{sec:resultados}, los resultados; la~\ref{sec:discusion}, los errores, las limitaciones y las consideraciones éticas, y la~\ref{sec:conclusiones} concluye.
+\subsection{Organización del artículo}
+
+La Sección~2 discute los antecedentes de filtrado, modelos de relevancia y agentes con herramientas. La Sección~3 describe las fuentes, el corpus y el protocolo de anotación. La Sección~4 presenta la arquitectura, las líneas base y el diseño experimental. La Sección~5 reporta los resultados finales de PI1, PI2 y PI3; la Sección~6 analiza los errores, las limitaciones y los aspectos éticos; finalmente, la Sección~7 resume las conclusiones y propone trabajo futuro.

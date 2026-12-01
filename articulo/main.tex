@@ -1,43 +1,35 @@
-%% Artículo final del proyecto ISIS-4221 Procesamiento de Lenguaje Natural (Uniandes, 2026-2).
-%% Plantilla: "ACM Conference Proceedings - Primary Article Template" (acmart, sigconf).
-%% Cómo compilar: ver LEEME.md (pdflatex + bibtex; en Overleaf, el compilador por defecto).
-%%
-%% Ninguna cifra se calcula aquí. Todas salen de:
-%%   - reportes/test/*.md (evaluación única de test, 22 nov 2026) y reportes/test/errores_test.md;
-%%   - reportes/nivel2.md (nivel 2) y data/nivel2/acuerdo_pool.md;
-%%   - reportes/acuerdo_*.md, reportes/resultados_devcons/dev/tablas.md y los demás reportes de dev;
-%%   - docs/bitacora_informe.md y docs/informe_borrador.md (corpus, muestreo, decisiones).
 \documentclass[sigconf]{acmart}
-
-%% Español. es-noshorthands quita los atajos de babel (<, >, ~, " y el punto decimal en
-%% matemáticas) y es-nolayout deja el formato de acmart tal cual (listas, secciones).
-%% es-tabla: "Tabla" en vez de "Cuadro". El inglés se carga para el resumen en inglés.
-%% Si babel diera problemas con acmart, la alternativa está en LEEME.md.
-\usepackage[english,spanish,es-nolayout,es-noshorthands,es-tabla]{babel}
-
-\usepackage{booktabs}
-\usepackage{array}
-%% Columna de párrafo alineada a la izquierda (sin estirar espacios en columnas angostas).
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{float}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{url}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
-
-%% Datos de ACM: es un trabajo de curso, sin derechos de ACM ni bloque de referencia.
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{microtype}
 \setcopyright{none}
-\settopmatter{printacmref=false, printfolios=true}
-\renewcommand\footnotetextcopyrightpermission[1]{}
+\settopmatter{printacmref=false,printccs=false}
+\acmDOI{}
+\acmISBN{}
 \acmConference[ISIS-4221]{Proyecto final, ISIS-4221 Procesamiento de Lenguaje Natural}{noviembre de 2026}{Bogotá, Colombia}
-\acmYear{2026}
-\copyrightyear{2026}
-
-%% Abreviaturas que se repiten
+\newcommand{\SIN}{Sistema Interconectado Nacional}
+\title[Agente de vigilancia tecnológica por perfiles]{Agente de vigilancia tecnológica para empresas del sector eléctrico colombiano}
+\author{Shaiel Mateo Jiménez Posada}
+\email{sm.jimenezp1@uniandes.edu.co}
+\affiliation{\institution{Universidad de los Andes}\department{Departamento de Ingeniería de Sistemas y Computación}\city{Bogotá D.C.}\country{Colombia}}
+\author{Santiago Gomez Ordoñez}
+\email{s.gomezo2@uniandes.edu.co}
+\affiliation{\institution{Universidad de los Andes}\department{Departamento de Ingeniería de Sistemas y Computación}\city{Bogotá D.C.}\country{Colombia}}
+\author{Wilson Andres Benavides Castro}
+\email{w.benavidesc@uniandes.edu.co}
+\affiliation{\institution{Universidad de los Andes}\department{Departamento de Ingeniería de Sistemas y Computación}\city{Bogotá D.C.}\country{Colombia}}
+\renewcommand{\shortauthors}{Jiménez Posada et al.}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcommand{\aucpr}{AUC-PR}
 \newcommand{\vtres}{\texttt{v3\_qwen3}}
-
-%% Lo que falta y solo puede escribir el equipo sale en rojo, para que no se escape.
-\newcommand{\pendiente}[1]{\textcolor{red}{[PENDIENTE: #1]}}
-
-%% Hay muchas tablas y figuras a dos columnas: se deja que más de una quepa arriba de cada página.
+\newcommand{\pendiente}[1]{\textit{[Pendiente: #1]}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\textfraction}{0.07}
@@ -46,52 +38,19 @@
 \setcounter{topnumber}{3}
 \setcounter{dbltopnumber}{3}
 \setcounter{totalnumber}{5}
-
+\settopmatter{printfolios=true}
+\setlength{\emergencystretch}{2em}
 \begin{document}
-
-\title[Vigilancia tecnológica condicionada a un perfil]{Agente de vigilancia tecnológica para empresas del sector eléctrico colombiano: relevancia condicionada a un perfil organizacional y justificación verificable}
-
-%% Correos: [PENDIENTE: el equipo decide si se muestran]. No se inventa ninguno.
-\author{Shaiel Mateo Jiménez Posada}
-\affiliation{%
-  \institution{Universidad de los Andes}
-  \department{Departamento de Ingeniería de Sistemas y Computación}
-  \city{Bogotá}
-  \country{Colombia}}
-
-\author{Santiago Gomez Ordoñez}
-\affiliation{%
-  \institution{Universidad de los Andes}
-  \department{Departamento de Ingeniería de Sistemas y Computación}
-  \city{Bogotá}
-  \country{Colombia}}
-
-\author{Wilson Andres Benavides Castro}
-\affiliation{%
-  \institution{Universidad de los Andes}
-  \department{Departamento de Ingeniería de Sistemas y Computación}
-  \city{Bogotá}
-  \country{Colombia}}
-
-\renewcommand{\shortauthors}{Jiménez, Gomez y Benavides}
-
-%% Resumen en español y en inglés en un solo entorno: acmart guarda un único abstract.
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Referencias}
+\renewcommand{\keywordsname}{Palabras clave}
 \begin{abstract}
-Una empresa del sector eléctrico necesita seguir normas nuevas, tecnologías y vulnerabilidades de sus equipos, pero la relevancia de cada documento depende de quién lo lee. Presentamos un agente de vigilancia tecnológica que decide si un documento es relevante para un perfil organizacional explícito y justifica la decisión con fragmentos literales. El agente usa un LLM local de 8.000 millones de parámetros (Qwen3-8B) en una GPU de 4~GB, en dos pasos: una ficha del documento sin perfil y una nota de 1 a 5 por perfil, cuyos logprobs dan un puntaje que se calibra y se convierte en aceptar, descartar o escalar. Construimos un corpus de 17.509 documentos (normativa de la CREG y el CNO, artículos científicos y avisos de CISA) y anotamos 600 para dos perfiles: una empresa de redes (A) y un generador (B). En test (420 documentos, evaluados una sola vez), el agente obtiene F1 de 0,73 (A) y 0,55 (B), frente a un máximo de 0,32 y 0,45 de seis líneas base, y cambia en la dirección correcta en el 68\% de los documentos sensibles al perfil; sin el perfil, en el 14\%. El ciclo ReAct y el contexto de ATT\&CK no mejoran el resultado. En una simulación de 12 semanas, el 91\% de las justificaciones revisadas es fiel, pero cuando el agente elige las fuentes encuentra solo el 23\% de los relevantes del generador. El acuerdo moderado entre anotadores y los pocos relevantes dejan intervalos de confianza anchos.
-
-\smallskip
-\begin{otherlanguage}{english}
-\noindent\textbf{Abstract.} Electric utilities must track new regulations, technologies and equipment vulnerabilities, but the relevance of a document depends on who reads it. We present a technology-watch agent that decides whether a document is relevant to an explicit organizational profile and justifies the decision with verbatim excerpts. The agent runs an 8B open-weight LLM (Qwen3-8B) on a 4~GB GPU in two steps: a profile-free document card and a 1--5 grade per profile, whose log-probabilities give a score that is calibrated and turned into accept, discard or escalate. We built a corpus of 17,509 documents (Colombian regulation, research papers and CISA advisories) and annotated 600 of them for two profiles: a grid operator (A) and a renewable generator (B). On the held-out test set (420 documents, evaluated once), the agent reaches F1 of 0.73 (A) and 0.55 (B), against at most 0.32 and 0.45 for six baselines, and moves its decision in the right direction for 68\% of the profile-sensitive documents (14\% without the profile). ReAct and ATT\&CK context do not help. In a 12-week simulation, 91\% of the reviewed justifications are faithful, but when the agent chooses its own sources it finds only 23\% of the generator's relevant documents.
-\end{otherlanguage}
+Las empresas del sector eléctrico colombiano deben identificar información sobre innovación, regulación y ciberseguridad entre documentos de procedencia, idioma y propósito diferentes. La relevancia de esos documentos depende de las actividades y los activos de cada organización, por lo que un filtro sectorial único puede omitir hallazgos o generar alertas innecesarias. Este trabajo diseña y evalúa un agente de vigilancia tecnológica con un modelo de lenguaje local y perfiles organizacionales explícitos: uno de redes eléctricas y otro de plantas de generación y almacenamiento. Se construyó un corpus bilingüe de 17.509 documentos y se definió un protocolo de anotación con relevancia de 1 a 5, áreas temáticas y tipos de hallazgo. En el conjunto de prueba, el agente obtuvo un F1 ponderado de 0,73 para el perfil de redes y de 0,55 para el perfil de plantas, con valores de AUC-PR de 0,79 y 0,63, respectivamente. Estos resultados fueron superiores a los obtenidos por las líneas base evaluadas, aunque el desempeño fue mejor para el perfil de redes. En 157 casos sensibles al perfil, la decisión binaria cambió correctamente en el 69\,\%. Sin embargo, en una simulación de vigilancia continua de doce semanas, la selección autónoma de fuentes solo recuperó el 23\,\% de los hallazgos relevantes para plantas, frente al 74\,\% de un recorrido fijo. Los resultados respaldan la utilidad de condicionar la clasificación al perfil, pero muestran que esa mejora no garantiza una exploración autónoma eficaz. El sistema puede apoyar la vigilancia tecnológica, pero todavía requiere controles sobre las fuentes visitadas y las alertas que genera.
 \end{abstract}
-
-\ccsdesc[500]{Computing methodologies~Natural language processing}
-\ccsdesc[300]{Information systems~Document filtering}
-
-\keywords{vigilancia tecnológica, filtrado por perfil, modelos de lenguaje locales, agentes, calibración, ciberseguridad ICS, sector eléctrico colombiano}
-
+\keywords{procesamiento de lenguaje natural, vigilancia tecnológica, sector eléctrico colombiano, perfiles organizacionales, modelos de lenguaje, clasificación de documentos, evaluación de agentes}
 \maketitle
-
 \input{secciones/01_introduccion}
 \input{secciones/02_trabajo_relacionado}
 \input{secciones/03_datos}
@@ -99,12 +58,13 @@ Una empresa del sector eléctrico necesita seguir normas nuevas, tecnologías y 
 \input{secciones/05_resultados}
 \input{secciones/06_discusion}
 \input{secciones/07_conclusiones}
-\input{secciones/08_declaracion}
+\section*{Videos}
+El video de presentación del proyecto está en \url{https://www.youtube.com/watch?v=KKh2mqmMqkI}.
+
+La demo del sistema (consulta bajo demanda y vigilancia en vivo) está en \url{https://youtu.be/Vhj_YRwtFFE}.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{referencias}
-
 \appendix
-\input{secciones/anexos}
-
+\input{secciones/08_anexos}
 \end{document}
