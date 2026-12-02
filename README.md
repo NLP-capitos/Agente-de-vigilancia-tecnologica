@@ -9,8 +9,9 @@ Rubén Francisco Manrique y Sandra Rueda.
 | --- | --- |
 | Video de la presentación | https://www.youtube.com/watch?v=KKh2mqmMqkI |
 | Video de la demo (cómo ejecutarla) | https://youtu.be/Vhj_YRwtFFE |
-| Datos, etiquetas y predicciones (`datos_vigilancia.zip`) | En la entrega del curso, junto al artículo |
-| Artículo | PDF en la entrega del curso. Fuente LaTeX en [articulo/](articulo/) |
+| Datos, etiquetas y predicciones (`datos_vigilancia.zip`) | En la entrega del curso (no va en el repositorio por su tamaño, 197 MB) |
+| Artículo | [articulo/articulo.pdf](articulo/articulo.pdf). Fuente LaTeX en [articulo/](articulo/) |
+| Diapositivas | [presentacion/diapositivas.pdf](presentacion/diapositivas.pdf) |
 | Notebooks ejecutados, con salidas | [notebooks/](notebooks/) |
 
 ## El proyecto
@@ -74,7 +75,8 @@ Ablaciones: sin perfil, solo título y resumen, sin ReAct, sin ATT&CK y paráfra
 | `scripts/demo/`, `demo/` | Demo de vigilancia en vivo y su front en Streamlit |
 | `reportes/` | Acuerdo entre anotadores. Los reportes de evaluación van en el zip de datos |
 | `docs/` | Propuesta, plan, guía de anotación, esquema del corpus y bitácora con todas las cifras, decisiones y desviaciones |
-| `articulo/` | Artículo en LaTeX (plantilla ACM) |
+| `articulo/` | Artículo: el PDF entregado y su fuente LaTeX (plantilla ACM) |
+| `presentacion/` | Diapositivas de la presentación en PDF |
 | `requirements.txt`, `environment.yml` | Dependencias, con versiones exactas |
 | `predicciones/`, `umbrales/` | Salidas de cada enfoque y umbrales calibrados. No se versionan: van en el zip de datos |
 | `models/`, `tools/` | Modelos GGUF y binarios de llama.cpp. No se versionan: se bajan aparte (ver Instalación) |
